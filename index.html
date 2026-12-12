@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1114">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mis finanzas">
+<title>Mis finanzas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
+<style>
+  /* ---------- Colores del modo oscuro (estilo B) ---------- */
+  :root{
+    --fondo:#0f1114; --tarjeta:#1a1d22; --tarjeta2:#23272d; --linea:#22262b;
+    --texto:#f2f1ee; --suave:#a3a7ad; --acento:#ff7a59; --azul:#8fb8ff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--fondo);color:var(--texto);font-family:Manrope,system-ui,sans-serif;
+       -webkit-font-smoothing:antialiased}
+  .app{max-width:480px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 20px) 16px 110px}
+  .fila{display:flex;align-items:center;justify-content:space-between}
+  .suave{color:var(--suave)}
+  .caja{background:var(--tarjeta);border-radius:24px;padding:22px;margin-top:14px}
+  .mini{background:var(--tarjeta2);border-radius:14px;padding:12px}
+  h1{margin:6px 0 0;font-size:44px;line-height:1.05;font-weight:800;letter-spacing:-1.5px}
+  h2{font-size:17px;font-weight:700;margin:28px 8px 12px}
+  .chip{font-size:13px;color:var(--suave);padding:7px 12px;border:1px solid #2a2e34;border-radius:16px}
+  .hoy{background:var(--acento);color:#1a0e09;border-radius:20px;padding:18px 20px;margin-top:12px}
+  .hoy b{font-size:20px;font-weight:800}
+  .hoy .peq{font-size:13px;font-weight:500;margin-top:4px}
+  .hoy .otras{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+  .hoy .otras div{background:rgba(26,14,9,.12);border-radius:12px;padding:10px;font-size:12px}
+  .hoy .otras strong{display:block;font-size:14px}
+  .aviso{background:var(--tarjeta);border-left:4px solid var(--acento);border-radius:14px;padding:14px 16px;margin-top:10px;font-size:14px}
+  .cats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .cat{background:var(--tarjeta);border-radius:16px;padding:14px 12px}
+  .barra{height:4px;border-radius:2px;background:var(--acento)}
+  .pago{display:flex;align-items:center;gap:12px;background:var(--tarjeta);border-radius:16px;padding:14px 16px;margin-bottom:8px}
+  .dias{min-width:52px;text-align:center;background:var(--tarjeta2);border-radius:12px;padding:8px 4px}
+  .dias b{display:block;font-size:20px}
+  .mov{display:flex;align-items:center;gap:12px;padding:12px 8px;border-bottom:1px solid var(--linea)}
+  .ini{width:40px;height:40px;border-radius:12px;background:var(--tarjeta2);display:flex;align-items:center;justify-content:center;font-weight:700}
+  .dia{font-size:12px;color:var(--suave);margin:16px 8px 0}
+  .tachado{opacity:.45;text-decoration:line-through}
+  nav{position:fixed;left:0;right:0;bottom:0;background:rgba(15,17,20,.92);backdrop-filter:blur(12px);
+      border-top:1px solid var(--linea);display:flex;justify-content:space-around;
+      padding:10px 0 calc(env(safe-area-inset-bottom) + 10px)}
+  nav span{font-size:12px;color:var(--suave)} nav span.activa{color:var(--acento);font-weight:700}
+  input,button{font:inherit}
+  input{width:100%;padding:14px;border-radius:14px;border:1px solid #2a2e34;background:var(--tarjeta2);color:var(--texto);margin-top:14px}
+  button{width:100%;padding:14px;border:0;border-radius:14px;background:var(--acento);color:#1a0e09;font-weight:800;margin-top:10px}
+  .centro{text-align:center;padding-top:30vh}
+</style>
+</head>
+<body>
+<div class="app" id="app"><div class="centro suave">Cargando…</div></div>
+<nav><span class="activa">Inicio</span><span>Tarjetas</span><span>Pregúntame</span></nav>
+
+<script>
+// =====================================================================
+//  EL COMEDOR de "Mis finanzas".
+//  1. Pide tu clave una sola vez y la guarda en este celular.
+//  2. Le pide los datos a la cocina (tu motor de Apps Script).
+//  3. Los muestra bonitos: total del mes, "Hoy usa…", pagos, categorías y movimientos.
+// =====================================================================
+const MOTOR = 'https://script.google.com/macros/s/AKfycbymH-V8gf2EulrKD4R_8UQRQIt_uMPcpSW9__S1FiV0GU33QR1njN7fqStaZ8F7v3mRog/exec';
+const app = document.getElementById('app');
+const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const DIAS = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+
+// ---------- Ayudantes pequeños ----------
+const plata = n => '$' + Math.round(n).toLocaleString('es-CO');
+const numero = t => Number(String(t || '').replace(/[^\d]/g, '')) || 0;
+const porcentaje = t => parseFloat(String(t || '').replace(',', '.')) || 99;
+const hoyCero = () => { const d = new Date(); d.setHours(0,0,0,0); return d; };
+const ultimoDia = (a, m) => new Date(a, m + 1, 0).getDate();
+const diasEntre = (a, b) => Math.round((b - a) / 86400000);
+const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+// "30" o "Último día del mes" -> número de día de corte para ese mes
+function diaCorte(t, a, m) { return /último/i.test(t) ? ultimoDia(a, m) : Math.min(numero(String(t).match(/\d+/)), ultimoDia(a, m)); }
+// "20", "Entre 17 y 20", "Cerca del 6" -> tomamos el primer número (el más temprano, para no confiarnos)
+function diaPago(t) { const m = String(t).match(/\d+/); return m ? Number(m[0]) : 1; }
+
+// Si compro HOY con esta tarjeta, ¿qué día la pago?
+function fechaPagoSiComproHoy(tar, hoy) {
+  const a = hoy.getFullYear(), m = hoy.getMonth();
+  const corteEsteMes = diaCorte(tar['Día de corte'], a, m);
+  const mesCorte = hoy.getDate() <= corteEsteMes ? m : m + 1;   // entra en el corte de este mes o del siguiente
+  return new Date(a, mesCorte + 1, diaPago(tar['Día límite de pago']));
+}
+// Último corte que ya pasó (para saber cuánto debes y cuándo pagas)
+function ultimoCorte(tar, hoy) {
+  const a = hoy.getFullYear(), m = hoy.getMonth();
+  const c = diaCorte(tar['Día de corte'], a, m);
+  if (hoy.getDate() > c) return new Date(a, m, c);
+  return new Date(a, m - 1, diaCorte(tar['Día de corte'], a, m - 1));
+}
+
+// ---------- 1. La clave ----------
+function pedirClave(error) {
+  app.innerHTML = `
+    <div class="centro" style="padding-top:22vh">
+      <div style="font-size:28px;font-weight:800">Mis finanzas</div>
+      <div class="suave" style="margin-top:8px">Escribe tu clave una sola vez. Se guarda solo en este celular.</div>
+      ${error ? `<div style="color:var(--acento);margin-top:12px">${error}</div>` : ''}
+      <input id="clave" type="password" placeholder="Tu clave" autocomplete="current-password">
+      <button id="entrar">Entrar</button>
+    </div>`;
+  document.getElementById('entrar').onclick = () => {
+    const c = document.getElementById('clave').value.trim();
+    if (c) { localStorage.setItem('clave', c); cargar(); }
+  };
+}
+
+// ---------- 2. Pedir los datos a la cocina ----------
+async function cargar() {
+  const clave = localStorage.getItem('clave');
+  if (!clave) return pedirClave();
+  try {
+    const r = await fetch(MOTOR + '?clave=' + encodeURIComponent(clave));
+    const datos = await r.json();
+    if (!datos.ok) { localStorage.removeItem('clave'); return pedirClave('Esa clave no es. Intenta otra vez.'); }
+    pintar(datos);
+  } catch (e) {
+    app.innerHTML = `<div class="centro suave">No pude hablar con la cocina.<br>Revisa tu internet y vuelve a abrir.</div>`;
+  }
+}
+
+// ---------- 3. Mostrar todo ----------
+function pintar({ movimientos = [], tarjetas = [], recordatorios = [] }) {
+  const hoy = hoyCero(), a = hoy.getFullYear(), m = hoy.getMonth();
+
+  // Movimientos que cuentan: se quitan los cruzados (cobro + devolución) y las transferencias propias
+  const movs = movimientos.map(x => ({ ...x, monto: numero(x['Monto (COP)']), fecha: new Date(String(x['Fecha y hora']).replace(' ', 'T')) }))
+                          .sort((p, q) => q.fecha - p.fecha);
+  const cuenta = x => !x['Cruzado con'] && x.Tipo !== 'Transferencia propia';
+  const delMes = movs.filter(x => x.fecha.getFullYear() === a && x.fecha.getMonth() === m && cuenta(x));
+  const salio = delMes.filter(x => x.Tipo === 'Compra').reduce((s, x) => s + x.monto, 0)
+              - delMes.filter(x => x.Tipo === 'Devolución').reduce((s, x) => s + x.monto, 0);
+  const entro = delMes.filter(x => x.Tipo === 'Ingreso').reduce((s, x) => s + x.monto, 0);
+
+  // ----- "Hoy usa…" -----
+  const opciones = tarjetas.filter(t => t.Tarjeta).map(t => {
+    const corte = ultimoCorte(t, hoy);
+    const usado = movs.filter(x => x.Tarjeta === t.Tarjeta && x.Tipo === 'Compra' && cuenta(x) && x.fecha > corte).reduce((s, x) => s + x.monto, 0);
+    const pago = fechaPagoSiComproHoy(t, hoy);
+    return { t, nombre: t.Tarjeta, pago, dias: diasEntre(hoy, pago), lleno: usado / (numero(t['Cupo (COP)']) || 1),
+             comision: porcentaje(t['Comisión internacional']), beneficio: t['Beneficio clave'] };
+  }).filter(o => o.lleno < 0.7);                                   // si ya usaste más del 70% del cupo, no la sugiere
+  const nacional = [...opciones].sort((p, q) => q.dias - p.dias)[0];
+  const internacional = [...opciones].sort((p, q) => p.comision - q.comision || q.dias - p.dias)[0];
+  const rappi = opciones.find(o => /rappi/i.test(o.nombre));
+
+  // ----- Próximos pagos -----
+  const pagos = tarjetas.filter(t => t.Tarjeta).map(t => {
+    const corte = ultimoCorte(t, hoy);
+    let fecha = new Date(corte.getFullYear(), corte.getMonth() + 1, diaPago(t['Día límite de pago']));
+    if (fecha < hoy) fecha = new Date(corte.getFullYear(), corte.getMonth() + 2, diaPago(t['Día límite de pago']));
+    return { nombre: t.Tarjeta, fecha, dias: diasEntre(hoy, fecha) };
+  }).sort((p, q) => p.fecha - q.fecha).slice(0, 3);
+
+  // ----- Recordatorios activos o que empiezan en los próximos 7 días -----
+  const avisos = recordatorios.filter(r => !/^s[ií]/i.test(r.Hecho || '')).filter(r => {
+    const desde = new Date(r.Desde + 'T00:00'), hasta = new Date(r.Hasta + 'T23:59');
+    return diasEntre(hoy, desde) <= 7 && hasta >= hoy;
+  });
+
+  // ----- Categorías del mes -----
+  const porCat = {};
+  delMes.filter(x => x.Tipo === 'Compra').forEach(x => porCat[x['Categoría'] || 'Otros'] = (porCat[x['Categoría'] || 'Otros'] || 0) + x.monto);
+  const cats = Object.entries(porCat).sort((p, q) => q[1] - p[1]).slice(0, 6);
+  const maxCat = cats.length ? cats[0][1] : 1;
+
+  // ----- Movimientos recientes agrupados por día -----
+  const recientes = movs.slice(0, 15);
+  let html = '', diaActual = '';
+  recientes.forEach(x => {
+    const etiqueta = diasEntre(new Date(x.fecha).setHours(0,0,0,0), hoy) === 0 ? 'Hoy'
+                   : diasEntre(new Date(x.fecha).setHours(0,0,0,0), hoy) === 1 ? 'Ayer'
+                   : `${DIAS[x.fecha.getDay()]} ${x.fecha.getDate()}`;
+    if (etiqueta !== diaActual) { html += `<div class="dia">${etiqueta}</div>`; diaActual = etiqueta; }
+    const signo = x.Tipo === 'Devolución' || x.Tipo === 'Ingreso' ? '+' : '−';
+    html += `<div class="mov ${cuenta(x) ? '' : 'tachado'}">
+      <div class="ini">${esc(String(x.Comercio || '?').trim()[0] || '?').toUpperCase()}</div>
+      <div style="flex:1;min-width:0"><div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(x.Comercio)}</div>
+      <div class="suave" style="font-size:12px">${esc(x['Categoría'])} · ${esc(x.Tarjeta)}</div></div>
+      <div style="font-weight:700;white-space:nowrap">${signo}${plata(x.monto)}</div></div>`;
+  });
+
+  app.innerHTML = `
+    <div class="fila" style="padding:0 8px">
+      <div class="suave">Hola, Albert</div>
+      <div class="chip">${MESES[m].slice(0,3).replace(/^./, c => c.toUpperCase())} ${a}</div>
+    </div>
+
+    <div class="caja">
+      <div class="suave" style="font-size:13px">Gastado en ${MESES[m]}</div>
+      <h1>${plata(salio)}</h1>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px">
+        <div class="mini"><div class="suave" style="font-size:12px">Entró</div><div style="font-size:18px;font-weight:700">${plata(entro)}</div></div>
+        <div class="mini"><div class="suave" style="font-size:12px">Salió</div><div style="font-size:18px;font-weight:700">${plata(salio)}</div></div>
+      </div>
+    </div>
+
+    ${nacional ? `
+    <div class="hoy">
+      <div style="font-size:13px;font-weight:600">Hoy usa</div>
+      <b>${esc(nacional.nombre)}</b>
+      <div class="peq">Lo que compres hoy lo pagas el ${nacional.pago.getDate()} de ${MESES[nacional.pago.getMonth()]} (${nacional.dias} días).</div>
+      <div class="otras">
+        <div>Compra internacional<strong>${esc(internacional.nombre)}</strong>comisión ${esc(internacional.t['Comisión internacional'])}</div>
+        <div>Pedidos en Rappi<strong>${esc(rappi ? rappi.nombre : nacional.nombre)}</strong>${esc(rappi ? rappi.beneficio : '')}</div>
+      </div>
+    </div>` : ''}
+
+    ${avisos.map(r => `<div class="aviso"><b>${esc(r.Tarjeta)}</b><br>${esc(r['Qué hacer'])}<div class="suave" style="font-size:12px;margin-top:4px">Del ${esc(r.Desde)} al ${esc(r.Hasta)}</div></div>`).join('')}
+
+    <h2>Próximos pagos</h2>
+    ${pagos.map(p => `<div class="pago"><div class="dias"><b>${p.dias}</b><span class="suave" style="font-size:11px">días</span></div>
+      <div><div style="font-weight:700">${esc(p.nombre)}</div><div class="suave" style="font-size:13px">${p.fecha.getDate()} de ${MESES[p.fecha.getMonth()]}</div></div></div>`).join('')}
+
+    <h2>Categorías</h2>
+    <div class="cats">
+      ${cats.map(([c, v]) => `<div class="cat"><div class="barra" style="width:${Math.max(6, v / maxCat * 100)}%"></div>
+        <div class="suave" style="font-size:12px;margin-top:10px">${esc(c)}</div><div style="font-weight:700">${plata(v)}</div></div>`).join('') || '<div class="suave">Aún no hay gastos este mes.</div>'}
+    </div>
+
+    <h2>Movimientos</h2>
+    ${html || '<div class="suave" style="padding:0 8px">Aún no hay movimientos.</div>'}
+  `;
+}
+
+cargar();
+</script>
+</body>
+</html>
