@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#050913">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mis finanzas">
+<title>Mis finanzas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800&display=swap">
+<style>
+  /* =========== Estilo: luces azules + vidrio (modelo 6) con la limpieza del modelo 1 =========== */
+  :root{
+    --fondo:#050913; --vidrio:rgba(255,255,255,.055); --borde:rgba(255,255,255,.09); --linea:rgba(255,255,255,.07);
+    --texto:#f3f6fb; --suave:rgba(235,242,255,.55); --azul:#3b8cff; --celeste:#7dd3fc; --verde:#34d399; --ambar:#fbbf24;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{background:var(--fondo)}
+  body{margin:0;color:var(--texto);font-family:Manrope,system-ui,sans-serif;-webkit-font-smoothing:antialiased;min-height:100vh;overflow-x:hidden}
+  .luz{position:fixed;border-radius:50%;filter:blur(110px);pointer-events:none;z-index:0}
+  .luz.a{width:440px;height:440px;background:#1d4ed8;left:-160px;top:-170px;opacity:.65}
+  .luz.b{width:320px;height:320px;background:#0891b2;right:-170px;top:42vh;opacity:.38}
+  .app{position:relative;z-index:1;max-width:480px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 22px) 20px 130px}
+  .vidrio{background:var(--vidrio);border:1px solid var(--borde);border-radius:24px;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+  .fila{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .suave{color:var(--suave)}
+  .rotulo{font-size:12px;letter-spacing:.8px;color:var(--suave);text-transform:uppercase;font-weight:600}
+  .num{font-variant-numeric:tabular-nums}
+  .entra{animation:entra .5s ease both}
+  @keyframes entra{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  section{margin-top:30px}
+  section > .rotulo{margin:0 4px 12px;display:flex;justify-content:space-between}
+  .total{font-size:58px;font-weight:300;letter-spacing:-2.5px;line-height:1;margin-top:10px}
+  .total span{color:var(--suave)}
+  .flujo{display:flex;gap:18px;margin-top:12px;font-size:14px}
+  .grafica{margin-top:22px;display:block}
+  .ejes{display:flex;justify-content:space-between;font-size:11px;color:var(--suave);margin-top:4px}
+  .hoy{display:flex;align-items:center;gap:16px;padding:16px;margin-top:26px}
+  .mini2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+  .mini2 .vidrio{padding:14px;border-radius:20px}
+  .aviso{display:flex;gap:12px;align-items:center;padding:14px 16px;margin-top:10px;border-color:rgba(251,191,36,.25)}
+  .carrusel{display:flex;gap:10px;overflow-x:auto;margin:0 -20px;padding:0 20px 2px;scrollbar-width:none}
+  .carrusel::-webkit-scrollbar{display:none}
+  .pago{flex:0 0 140px;padding:14px 16px;border-radius:20px}
+  .pago b{font-size:30px;font-weight:300;letter-spacing:-1px}
+  .cat{padding:12px 0;border-top:1px solid var(--linea)}
+  .cat:first-child{border-top:0}
+  .riel{height:4px;border-radius:2px;background:rgba(255,255,255,.08);margin-top:8px;overflow:hidden}
+  .riel div{height:100%;border-radius:2px;background:linear-gradient(90deg,var(--azul),var(--celeste))}
+  .panel{padding:4px 16px}
+  .mov{display:flex;align-items:center;gap:14px;padding:13px 0;border-top:1px solid var(--linea)}
+  .panel > .mov:first-child,.dia + .mov{border-top:0}
+  .ic{width:38px;height:38px;border-radius:12px;background:rgba(59,140,255,.12);color:var(--celeste);display:flex;align-items:center;justify-content:center;flex:none}
+  .dia{font-size:11px;letter-spacing:.8px;color:var(--suave);text-transform:uppercase;font-weight:600;padding:14px 0 4px}
+  .tachado{opacity:.38}.tachado .nom{text-decoration:line-through}
+  .mas{color:var(--verde)}
+  .plastico{position:relative;overflow:hidden;color:#fff;flex:none;font-family:Manrope,sans-serif;box-sizing:border-box}
+  .plastico .chip{position:absolute;border-radius:5px;background:linear-gradient(135deg,#ece0b8,#b49a5e)}
+  .tar{padding:16px;margin-top:16px}
+  .datos{display:grid;grid-template-columns:1fr 1fr;gap:1px;margin-top:16px;background:var(--linea);border-radius:16px;overflow:hidden}
+  .datos div{background:rgba(10,16,32,.6);padding:12px 14px}
+  .datos div div{background:none;padding:0}
+  .ben{display:flex;gap:12px;padding:11px 0;border-top:1px solid var(--linea);font-size:14px}
+  .tipo{font-size:11px;font-weight:700;color:var(--celeste);min-width:72px;padding-top:2px}
+  .gris{opacity:.5}
+  nav{position:fixed;z-index:5;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 14px);
+      width:min(420px,calc(100% - 40px));height:62px;border-radius:31px;background:rgba(10,15,30,.72);border:1px solid var(--borde);
+      -webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);display:flex;align-items:center;justify-content:space-around;padding:0 8px}
+  nav span{display:flex;align-items:center;gap:7px;color:var(--suave);font-size:13px;font-weight:600;padding:10px 14px;border-radius:22px;cursor:pointer}
+  nav span em{font-style:normal;display:none}
+  nav span.activa{color:var(--celeste);background:rgba(125,211,252,.12)}
+  nav span.activa em{display:inline}
+  nav svg{width:20px;height:20px}
+  input,button{font:inherit}
+  input{width:100%;padding:15px;border-radius:16px;border:1px solid var(--borde);background:var(--vidrio);color:var(--texto);margin-top:20px}
+  button{width:100%;padding:15px;border:0;border-radius:16px;background:var(--azul);color:#fff;font-weight:700;margin-top:10px}
+  .centro{text-align:center;padding-top:30vh}
+</style>
+</head>
+<body>
+<div class="luz a"></div><div class="luz b"></div>
+<div class="app" id="app"><div class="centro suave">Cargando…</div></div>
+<nav id="nav">
+  <span data-v="inicio" class="activa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><em>Inicio</em></span>
+  <span data-v="tarjetas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19"/></svg><em>Tarjetas</em></span>
+  <span data-v="preguntame"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg><em>Pregúntame</em></span>
+</nav>
+
+<script>
+// =====================================================================
+//  EL COMEDOR de "Mis finanzas".
+//  1. Pide tu clave una sola vez y la guarda en este celular.
+//  2. Le pide los datos a la cocina (tu motor de Apps Script).
+//  3. Los muestra en tres pestañas: Inicio, Tarjetas y Pregúntame.
+// =====================================================================
+const MOTOR = 'https://script.google.com/macros/s/AKfycbymH-V8gf2EulrKD4R_8UQRQIt_uMPcpSW9__S1FiV0GU33QR1njN7fqStaZ8F7v3mRog/exec';
+const app = document.getElementById('app');
+let DATOS = null, VISTA = 'inicio';
+const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const DIAS = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+
+// ---------- Íconos de línea (sin emojis) ----------
+const ICONOS = {
+  bolsa:  '<path d="M6 8h12l-1 12H7z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
+  carro:  '<path d="M5 16v-5l2-5h10l2 5v5"/><path d="M3 16h18v3H3z"/><circle cx="7.5" cy="16" r="1.4"/><circle cx="16.5" cy="16" r="1.4"/>',
+  mercado:'<path d="M3 4h2l2.4 11h10.2L20 8H6.3"/><circle cx="9" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/>',
+  play:   '<rect x="3" y="5" width="18" height="13" rx="2.5"/><path d="M10 9.5v4l3.5-2z"/>',
+  comida: '<path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M16 3c-2 0-3 2-3 5s1 4 3 4v9"/>',
+  flechas:'<path d="M7 7h11l-3-3M17 17H6l3 3"/>',
+  ingreso:'<path d="M12 4v13M6 11l6 6 6-6M5 20h14"/>',
+  recibo: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
+  campana:'<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
+  enviar: '<path d="M4 12l16-8-6 16-3-7z"/>',
+  actualizar:'<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>',
+};
+const ic = (n, s = 19) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICONOS[n] || ICONOS.recibo}</svg>`;
+const ICONO_CAT = { Domicilios: 'bolsa', Transporte: 'carro', Mercado: 'mercado', Suscripciones: 'play', Comida: 'comida', Transferencia: 'flechas', Ingreso: 'ingreso' };
+
+// ---------- Dibujo de cada tarjeta física (aproximado; se afina con las fotos) ----------
+function plastico(t, w = 300) {
+  const h = Math.round(w * 0.63), n = t.Tarjeta || '', r = Math.max(6, w * 0.055), p = `${h * 0.11}px ${w * 0.07}px`;
+  const chip = `<div class="chip" style="width:${w * .12}px;height:${w * .09}px;left:${w * .07}px;top:${h * .4}px"></div>`;
+  const mc = `<div style="position:absolute;right:${w * .06}px;bottom:${h * .1}px;display:flex"><div style="width:${w * .09}px;height:${w * .09}px;border-radius:50%;background:#eb001b"></div><div style="width:${w * .09}px;height:${w * .09}px;border-radius:50%;background:#f79e1b;margin-left:-${w * .035}px;opacity:.92"></div></div>`;
+  const visa = c => `<div style="position:absolute;right:${w * .06}px;bottom:${h * .08}px;font-weight:800;font-style:italic;font-size:${w * .085}px;letter-spacing:-.5px;color:${c}">VISA</div>`;
+  const fs = w * .055, base = `width:${w}px;height:${h}px;border-radius:${r}px;padding:${p}`;
+  const pie = (txt, c = '#fff') => `<div style="position:absolute;left:${w * .07}px;bottom:${h * .1}px;font-size:${fs * .8}px;color:${c};opacity:.9">${txt}</div>`;
+  if (/^nu/i.test(n))   return `<div class="plastico" style="${base};background:#820ad1"><div style="font-weight:800;font-size:${w * .11}px;letter-spacing:-1px;line-height:1">nu</div>${chip}${pie('Platinum')}${mc}</div>`;
+  if (/rappi/i.test(n)) return `<div class="plastico" style="${base};background:#121212"><div style="font-weight:800;font-size:${w * .075}px;color:#ff5a3c;line-height:1">Rappi<span style="color:#fff">Card</span></div>${chip}${visa('#fff')}</div>`;
+  if (/master/i.test(n))return `<div class="plastico" style="${base};background:linear-gradient(135deg,#2b2b2b,#4a4a4a)"><div style="font-weight:800;font-size:${fs}px;line-height:1">Bancolombia</div>${chip}${pie('Gold', '#e3c77a')}${mc}</div>`;
+  if (/visa.*bancolombia/i.test(n)) return `<div class="plastico" style="${base};background:linear-gradient(135deg,#b8963e,#e6cf8b);color:#2a2108"><div style="font-weight:800;font-size:${fs}px;line-height:1">Bancolombia</div>${chip}${visa('#1a1f71')}</div>`;
+  if (/bogot/i.test(n)) return `<div class="plastico" style="${base};background:linear-gradient(135deg,#0b2a6f,#1d4fa8)"><div style="font-weight:800;font-size:${fs}px;line-height:1">Banco de Bogotá</div><div style="position:absolute;right:${w * .07}px;top:${h * .11}px;font-size:${fs * .75}px;font-weight:700;color:#ff8a8a">LATAM Pass</div>${chip}${visa('#fff')}</div>`;
+  return `<div class="plastico" style="${base};background:#1e293b"><div style="font-weight:800;font-size:${fs}px">${esc(n)}</div>${chip}</div>`;
+}
+
+// ---------- Ayudantes pequeños ----------
+const plata = n => '$' + Math.round(n).toLocaleString('es-CO');
+const numero = t => Number(String(t || '').replace(/[^\d]/g, '')) || 0;
+const porcentaje = t => parseFloat(String(t || '').replace(',', '.')) || 99;
+const hoyCero = () => { const d = new Date(); d.setHours(0,0,0,0); return d; };
+const ultimoDia = (a, m) => new Date(a, m + 1, 0).getDate();
+const diasEntre = (a, b) => Math.round((b - a) / 86400000);
+const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const corto = d => `${d.getDate()} ${MESES[d.getMonth()].slice(0, 3)}`;
+
+function diaCorte(t, a, m) { return /último/i.test(t) ? ultimoDia(a, m) : Math.min(numero(String(t).match(/\d+/)), ultimoDia(a, m)); }
+function diaPago(t) { const m = String(t).match(/\d+/); return m ? Number(m[0]) : 1; }   // "Entre 17 y 20" -> 17 (el más temprano)
+function fechaPagoSiComproHoy(tar, hoy) {
+  const a = hoy.getFullYear(), m = hoy.getMonth();
+  const mesCorte = hoy.getDate() <= diaCorte(tar['Día de corte'], a, m) ? m : m + 1;
+  return new Date(a, mesCorte + 1, diaPago(tar['Día límite de pago']));
+}
+function ultimoCorte(tar, hoy) {
+  const a = hoy.getFullYear(), m = hoy.getMonth(), c = diaCorte(tar['Día de corte'], a, m);
+  return hoy.getDate() > c ? new Date(a, m, c) : new Date(a, m - 1, diaCorte(tar['Día de corte'], a, m - 1));
+}
+function proximoPago(t, hoy) {
+  const corte = ultimoCorte(t, hoy);
+  let f = new Date(corte.getFullYear(), corte.getMonth() + 1, diaPago(t['Día límite de pago']));
+  if (f < hoy) f = new Date(corte.getFullYear(), corte.getMonth() + 2, diaPago(t['Día límite de pago']));
+  return f;
+}
+const prepararMovs = ms => ms.map(x => ({ ...x, monto: numero(x['Monto (COP)']), fecha: new Date(String(x['Fecha y hora']).replace(' ', 'T')) })).sort((p, q) => q.fecha - p.fecha);
+const cuenta = x => !x['Cruzado con'] && x.Tipo !== 'Transferencia propia';   // cruzados y transferencias propias no cuentan
+const usadoDesdeCorte = (t, movs, hoy) => { const c = ultimoCorte(t, hoy); return movs.filter(x => x.Tarjeta === t.Tarjeta && x.Tipo === 'Compra' && cuenta(x) && x.fecha > c).reduce((s, x) => s + x.monto, 0); };
+
+// ---------- 1. La clave ----------
+function pedirClave(error) {
+  app.innerHTML = `<div class="centro entra" style="padding-top:24vh">
+      <div style="font-size:34px;font-weight:300;letter-spacing:-1px">Mis finanzas</div>
+      <div class="suave" style="margin-top:8px">Escribe tu clave una sola vez.<br>Se guarda solo en este celular.</div>
+      ${error ? `<div style="color:var(--ambar);margin-top:12px">${error}</div>` : ''}
+      <input id="clave" type="password" placeholder="Tu clave" autocomplete="current-password">
+      <button id="entrar">Entrar</button></div>`;
+  document.getElementById('entrar').onclick = () => { const c = document.getElementById('clave').value.trim(); if (c) { localStorage.setItem('clave', c); cargar(); } };
+}
+
+// ---------- 2. Pedir los datos a la cocina ----------
+async function cargar() {
+  const clave = localStorage.getItem('clave');
+  if (!clave) return pedirClave();
+  try {
+    const r = await fetch(MOTOR + '?clave=' + encodeURIComponent(clave));
+    const datos = await r.json();
+    if (!datos.ok) { localStorage.removeItem('clave'); return pedirClave('Esa clave no es. Intenta otra vez.'); }
+    DATOS = datos; mostrar(VISTA);
+  } catch (e) { app.innerHTML = `<div class="centro suave">No pude hablar con la cocina.<br>Revisa tu internet y vuelve a abrir.</div>`; }
+}
+
+// ---------- Cambiar de pestaña ----------
+function mostrar(v) {
+  VISTA = v;
+  document.querySelectorAll('#nav span').forEach(s => s.classList.toggle('activa', s.dataset.v === v));
+  window.scrollTo(0, 0);
+  if (!DATOS) return;
+  ({ inicio: pintarInicio, tarjetas: pintarTarjetas, preguntame: pintarPreguntame })[v](DATOS);
+}
+document.querySelectorAll('#nav span').forEach(s => s.onclick = () => mostrar(s.dataset.v));
+
+// Gráfica: gasto acumulado del mes (línea azul) contra lo que gastaste el mes pasado (punteada)
+function grafica(acumulado, totalDias, hoyDia, ritmo) {
+  const W = 340, H = 80, max = Math.max(acumulado[hoyDia - 1] || 1, ritmo, 1) * 1.08;
+  const x = i => i / (totalDias - 1) * W, y = v => H - 4 - v / max * (H - 8);
+  const pts = acumulado.slice(0, hoyDia).map((v, i) => [x(i), y(v)]);
+  const linea = pts.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' L');
+  const [ux, uy] = pts[pts.length - 1] || [0, H - 4];
+  return `<svg class="grafica" width="100%" height="80" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+    <defs><linearGradient id="rel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b8cff" stop-opacity=".35"/><stop offset="1" stop-color="#3b8cff" stop-opacity="0"/></linearGradient></defs>
+    ${ritmo ? `<path d="M0 ${H - 4} L${W} ${y(ritmo)}" stroke="rgba(255,255,255,.25)" stroke-dasharray="3 4" fill="none" vector-effect="non-scaling-stroke"/>` : ''}
+    <path d="M0 ${H} L${linea} L${ux} ${H} Z" fill="url(#rel)"/>
+    <path d="M${linea}" fill="none" stroke="#3b8cff" stroke-width="2.2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <circle cx="${ux}" cy="${uy}" r="3.5" fill="#7dd3fc"/></svg>`;
+}
+
+// ---------- 3a. Inicio ----------
+function pintarInicio({ movimientos = [], tarjetas = [], recordatorios = [] }) {
+  const hoy = hoyCero(), a = hoy.getFullYear(), m = hoy.getMonth();
+  const movs = prepararMovs(movimientos);
+  const delMes = movs.filter(x => x.fecha.getFullYear() === a && x.fecha.getMonth() === m && cuenta(x));
+  const compras = delMes.filter(x => x.Tipo === 'Compra');
+  const salio = compras.reduce((s, x) => s + x.monto, 0) - delMes.filter(x => x.Tipo === 'Devolución').reduce((s, x) => s + x.monto, 0);
+  const entro = delMes.filter(x => x.Tipo === 'Ingreso').reduce((s, x) => s + x.monto, 0);
+  const t = plata(salio), corte3 = t.lastIndexOf('.'), miles = corte3 > 0 ? t.slice(0, corte3) : t, resto = corte3 > 0 ? t.slice(corte3) : '';
+
+  const nDias = ultimoDia(a, m), porDia = Array(nDias).fill(0);
+  compras.forEach(x => porDia[x.fecha.getDate() - 1] += x.monto);
+  let s = 0; const acum = porDia.map(v => s += v);
+  const mesPasado = movs.filter(x => x.Tipo === 'Compra' && cuenta(x) && x.fecha.getMonth() === (m + 11) % 12 && x.fecha.getFullYear() === (m ? a : a - 1)).reduce((u, x) => u + x.monto, 0);
+
+  const opciones = tarjetas.filter(t => t.Tarjeta).map(t => {
+    const pago = fechaPagoSiComproHoy(t, hoy);
+    return { t, nombre: t.Tarjeta, pago, dias: diasEntre(hoy, pago), lleno: usadoDesdeCorte(t, movs, hoy) / (numero(t['Cupo (COP)']) || 1), comision: porcentaje(t['Comisión internacional']) };
+  }).filter(o => o.lleno < 0.7);                                   // si ya usaste más del 70% del cupo, no la sugiere
+  const nac = [...opciones].sort((p, q) => q.dias - p.dias)[0];
+  const intl = [...opciones].sort((p, q) => p.comision - q.comision || q.dias - p.dias)[0];
+  const rappi = opciones.find(o => /rappi/i.test(o.nombre));
+
+  const pagos = tarjetas.filter(t => t.Tarjeta).map(t => ({ nombre: t.Tarjeta, fecha: proximoPago(t, hoy) })).map(p => ({ ...p, dias: diasEntre(hoy, p.fecha) })).sort((p, q) => p.fecha - q.fecha);
+  const avisos = recordatorios.filter(r => !/^s[ií]/i.test(r.Hecho || '')).filter(r => diasEntre(hoy, new Date(r.Desde + 'T00:00')) <= 7 && new Date(r.Hasta + 'T23:59') >= hoy);
+
+  const porCat = {};
+  compras.forEach(x => porCat[x['Categoría'] || 'Otros'] = (porCat[x['Categoría'] || 'Otros'] || 0) + x.monto);
+  const cats = Object.entries(porCat).sort((p, q) => q[1] - p[1]);
+  const totalCats = cats.reduce((u, c) => u + c[1], 0) || 1;
+
+  let lista = '', diaActual = '';
+  movs.slice(0, 15).forEach(x => {
+    const d = diasEntre(new Date(x.fecha).setHours(0,0,0,0), hoy);
+    const etq = d === 0 ? 'Hoy' : d === 1 ? 'Ayer' : `${DIAS[x.fecha.getDay()]} ${x.fecha.getDate()}`;
+    if (etq !== diaActual) { lista += `<div class="dia">${etq}</div>`; diaActual = etq; }
+    const entra = x.Tipo === 'Devolución' || x.Tipo === 'Ingreso';
+    lista += `<div class="mov ${cuenta(x) ? '' : 'tachado'}"><div class="ic">${ic(ICONO_CAT[x['Categoría']])}</div>
+      <div style="flex:1;min-width:0"><div class="nom" style="font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(x.Comercio)}</div>
+      <div class="suave" style="font-size:12px;margin-top:1px">${esc(x['Categoría'])} · ${esc(x.Tarjeta)}</div></div>
+      <div class="num ${entra ? 'mas' : ''}" style="font-size:15px">${entra ? '+' : '−'}${plata(x.monto)}</div></div>`;
+  });
+
+  app.innerHTML = `
+    <div class="fila entra"><div class="suave" style="font-size:14px">${MESES[m].replace(/^./, c => c.toUpperCase())} ${a}</div>
+      <div class="suave" onclick="cargar()" style="cursor:pointer;padding:4px">${ic('actualizar', 20)}</div></div>
+
+    <div class="entra" style="margin-top:28px">
+      <div class="rotulo">Gastado este mes</div>
+      <div class="total num">${miles}<span>${resto}</span></div>
+      <div class="flujo"><span style="color:var(--verde)">↓ ${plata(entro)} entró</span><span class="suave">↑ ${plata(salio)} salió</span></div>
+      ${grafica(acum, nDias, hoy.getDate(), mesPasado)}
+      <div class="ejes"><span>1 ${MESES[m].slice(0,3)}</span><span>Hoy</span><span>${nDias} ${MESES[m].slice(0,3)}</span></div>
+    </div>
+
+    ${nac ? `<div class="vidrio hoy entra">${plastico(nac.t, 108)}
+      <div><div class="suave" style="font-size:12px">Hoy conviene</div><div style="font-size:21px;font-weight:700;margin-top:1px">${esc(nac.nombre)}</div>
+      <div class="suave" style="font-size:13px;margin-top:2px">Pagas el ${corto(nac.pago)} · ${nac.dias} días</div></div></div>
+    <div class="mini2 entra">
+      <div class="vidrio"><div class="suave" style="font-size:11px">Internacional</div><div style="font-weight:700;margin-top:2px">${esc(intl.nombre)}</div><div class="suave" style="font-size:12px">${esc(intl.t['Comisión internacional'])} de comisión</div></div>
+      <div class="vidrio"><div class="suave" style="font-size:11px">Pedidos en Rappi</div><div style="font-weight:700;margin-top:2px">${esc(rappi ? rappi.nombre : nac.nombre)}</div><div class="suave" style="font-size:12px">${esc(rappi ? rappi.t['Beneficio clave'] : '')}</div></div>
+    </div>` : ''}
+
+    ${avisos.map(r => `<div class="vidrio aviso entra"><div style="color:var(--ambar)">${ic('campana', 21)}</div>
+      <div><div style="font-size:14px">${esc(r['Qué hacer'])}</div><div class="suave" style="font-size:12px;margin-top:2px">${esc(r.Tarjeta)} · ${corto(new Date(r.Desde + 'T00:00'))} al ${corto(new Date(r.Hasta + 'T00:00'))}</div></div></div>`).join('')}
+
+    <section class="entra"><div class="rotulo"><span>Próximos pagos</span></div>
+      <div class="carrusel">${pagos.map(p => `<div class="vidrio pago"><b class="num" style="${p.dias <= 5 ? 'color:var(--ambar)' : ''}">${p.dias}</b><span class="suave" style="font-size:12px"> días</span>
+        <div style="font-size:14px;margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(p.nombre)}</div><div class="suave" style="font-size:12px">${corto(p.fecha)}</div></div>`).join('')}</div>
+    </section>
+
+    <section class="entra"><div class="rotulo"><span>En qué se fue</span></div>
+      <div class="vidrio panel">${cats.map(([n, v]) => `<div class="cat"><div class="fila"><div style="display:flex;gap:10px;align-items:center;font-size:15px"><span style="color:var(--celeste);display:flex">${ic(ICONO_CAT[n], 17)}</span>${esc(n)}</div>
+        <div class="num" style="font-size:15px">${plata(v)} <span class="suave" style="font-size:12px">${Math.round(v / totalCats * 100)}%</span></div></div>
+        <div class="riel"><div style="width:${v / totalCats * 100}%"></div></div></div>`).join('') || '<div class="suave" style="padding:14px 0">Aún no hay gastos este mes.</div>'}</div>
+    </section>
+
+    <section class="entra"><div class="rotulo"><span>Movimientos</span></div>
+      <div class="vidrio panel">${lista || '<div class="suave" style="padding:14px 0">Aún no hay movimientos.</div>'}</div>
+    </section>`;
+}
+
+// ---------- 3b. Tarjetas ----------
+function pintarTarjetas({ movimientos = [], tarjetas = [], beneficios = [] }) {
+  const hoy = hoyCero(), movs = prepararMovs(movimientos);
+  const dudoso = b => /^s[ií]|terminó/i.test(b['Por confirmar'] || '');
+  const ancho = Math.min(320, Math.min(window.innerWidth, 480) - 74);
+  app.innerHTML = `<div class="entra"><div style="font-size:34px;font-weight:300;letter-spacing:-1px">Tarjetas</div>
+    <div class="suave" style="font-size:13px;margin-top:6px">El cupo usado es aproximado: solo cuenta lo registrado desde el último corte.</div></div>` +
+  tarjetas.filter(t => t.Tarjeta).map(t => {
+    const usado = usadoDesdeCorte(t, movs, hoy), cupo = numero(t['Cupo (COP)']) || 1, pago = proximoPago(t, hoy), corte = String(t['Día de corte']).trim();
+    const bens = beneficios.filter(b => b.Tarjeta === t.Tarjeta);
+    return `<div class="vidrio tar entra">
+      <div style="display:flex;justify-content:center">${plastico(t, ancho)}</div>
+      <div class="fila" style="margin-top:18px"><div><div class="suave" style="font-size:12px">Disponible aprox.</div><div class="num" style="font-size:26px;font-weight:300;letter-spacing:-1px">${plata(cupo - usado)}</div></div>
+        <div style="text-align:right"><div class="suave" style="font-size:12px">Usado</div><div class="num">${plata(usado)}</div></div></div>
+      <div class="riel" style="height:5px;margin-top:10px"><div style="width:${Math.max(1, Math.min(100, usado / cupo * 100))}%"></div></div>
+      <div class="datos">
+        <div><div class="suave" style="font-size:11px">Próximo pago</div><div style="margin-top:2px">${corto(pago)} · <span style="${diasEntre(hoy, pago) <= 5 ? 'color:var(--ambar)' : ''}">${diasEntre(hoy, pago)} días</span></div></div>
+        <div><div class="suave" style="font-size:11px">Corte</div><div style="margin-top:2px">${/^\d+$/.test(corte) ? 'Día ' + esc(corte) : esc(corte)}</div></div>
+        <div><div class="suave" style="font-size:11px">Cuota de manejo</div><div style="margin-top:2px">${esc(t['Cuota de manejo'])}</div></div>
+        <div><div class="suave" style="font-size:11px">Comisión internacional</div><div style="margin-top:2px">${esc(t['Comisión internacional'])}</div></div>
+      </div>
+      ${bens.length ? `<div class="rotulo" style="margin:18px 0 4px">Beneficios</div>` + bens.map(b => `<div class="ben ${dudoso(b) ? 'gris' : ''}"><div class="tipo">${esc(b.Tipo)}</div>
+        <div style="flex:1">${esc(b.Beneficio)}<div class="suave" style="font-size:12px;margin-top:1px">${esc(b['Dónde aplica'])}${dudoso(b) ? ' · por confirmar' : ''}</div></div></div>`).join('') : ''}
+      ${t.Notas ? `<div class="suave" style="font-size:12px;margin-top:12px">${esc(t.Notas)}</div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+// ---------- 3c. Pregúntame (llega en la próxima lección) ----------
+function pintarPreguntame() {
+  app.innerHTML = `<div class="entra"><div style="font-size:34px;font-weight:300;letter-spacing:-1px">Pregúntame</div>
+    <div class="suave" style="font-size:13px;margin-top:6px">Tu asesor, con tus datos reales. Lo conectamos en la próxima lección.</div></div>
+    <section class="entra"><div class="rotulo"><span>Podrás preguntar</span></div>
+    <div class="vidrio panel">${['Voy a comprar unos tenis de $300.000, ¿con cuál tarjeta?', '¿Cuánto llevo en domicilios este mes?', '¿Qué tarjeta me sirve para un concierto?']
+      .map(p => `<div class="mov"><div class="ic">${ic('recibo')}</div><div style="font-size:15px">${p}</div></div>`).join('')}</div></section>
+    <div class="vidrio entra" style="margin-top:20px;padding:14px 18px;display:flex;align-items:center;gap:10px;opacity:.6">
+      <div style="flex:1" class="suave">Escribe tu pregunta…</div><div style="color:var(--celeste)">${ic('enviar', 20)}</div></div>`;
+}
+
+cargar();
+</script>
+</body>
+</html>
