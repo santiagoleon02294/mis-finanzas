@@ -351,14 +351,42 @@ function pintarTarjetas({ movimientos = [], tarjetas = [], beneficios = [] }) {
 }
 
 // ---------- 3c. Pregúntame (llega en la próxima lección) ----------
+// Pregúntame: la app le manda tu pregunta al motor, el motor arma un resumen y se lo pregunta a Gemini.
+const CHAT = [];   // la conversación vive solo mientras la app está abierta
 function pintarPreguntame() {
+  const sugerencias = ['Voy a comprar unos tenis de $300.000, ¿con cuál tarjeta?', '¿Cuánto llevo en domicilios este mes?', '¿Qué tarjeta me sirve para una compra internacional?', '¿Cuánto debo pagar este mes y cuándo?'];
   app.innerHTML = `<div class="entra"><div style="font-size:34px;font-weight:300;letter-spacing:-1px">Pregúntame</div>
-    <div class="suave" style="font-size:13px;margin-top:6px">Tu asesor, con tus datos reales. Lo conectamos en la próxima lección.</div></div>
-    <section class="entra"><div class="rotulo"><span>Podrás preguntar</span></div>
-    <div class="vidrio panel">${['Voy a comprar unos tenis de $300.000, ¿con cuál tarjeta?', '¿Cuánto llevo en domicilios este mes?', '¿Qué tarjeta me sirve para un concierto?']
-      .map(p => `<div class="mov"><div class="ic">${ic('recibo')}</div><div style="font-size:15px">${p}</div></div>`).join('')}</div></section>
-    <div class="vidrio entra" style="margin-top:20px;padding:14px 18px;display:flex;align-items:center;gap:10px;opacity:.6">
-      <div style="flex:1" class="suave">Escribe tu pregunta…</div><div style="color:var(--celeste)">${ic('enviar', 20)}</div></div>`;
+    <div class="suave" style="font-size:13px;margin-top:6px">Tu asesor, con un resumen de tus datos reales.</div></div>
+    <div id="chat" style="margin-top:18px;padding-bottom:150px"></div>
+    <div style="position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 84px);width:min(452px, calc(100% - 28px));z-index:4">
+      <div class="vidrio" style="padding:6px 6px 6px 16px;display:flex;align-items:center;gap:8px;border-radius:22px;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)">
+        <input id="pregunta" placeholder="Escribe tu pregunta…" enterkeyhint="send" style="margin:0;padding:10px 0;border:0;background:transparent;font-size:16px">
+        <button id="enviar" aria-label="Enviar" style="margin:0;width:42px;height:42px;padding:0;border-radius:16px;display:flex;align-items:center;justify-content:center">${ic('enviar', 20)}</button>
+      </div></div>`;
+  const caja = document.getElementById('chat'), entrada = document.getElementById('pregunta');
+  const burbuja = (rol, texto) => `<div style="display:flex;justify-content:${rol === 'yo' ? 'flex-end' : 'flex-start'};margin:10px 0">
+      <div class="${rol === 'yo' ? '' : 'vidrio'}" style="max-width:84%;padding:12px 15px;border-radius:18px;font-size:15px;line-height:1.45;white-space:pre-wrap;${rol === 'yo' ? 'background:var(--azul);color:#fff;border-bottom-right-radius:6px' : 'border-bottom-left-radius:6px'}">${esc(texto)}</div></div>`;
+  const pintar = (pensando) => {
+    caja.innerHTML = CHAT.length ? CHAT.map(m => burbuja(m.rol, m.texto)).join('') + (pensando ? burbuja('ia', 'Pensando…') : '')
+      : `<div class="rotulo"><span>Prueba con</span></div><div class="vidrio panel">${sugerencias.map(p => `<div class="mov sug" style="cursor:pointer"><div class="ic">${ic('recibo')}</div><div style="font-size:15px">${esc(p)}</div></div>`).join('')}</div>`;
+    caja.querySelectorAll('.sug').forEach(el => el.onclick = () => enviar(el.textContent.trim()));
+    window.scrollTo(0, document.body.scrollHeight);
+  };
+  async function enviar(texto) {
+    texto = (texto || entrada.value).trim(); if (!texto) return;
+    entrada.value = ''; const historial = CHAT.slice(-6);
+    CHAT.push({ rol: 'yo', texto }); pintar(true);
+    try {
+      const r = await fetch(MOTOR, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ clave: localStorage.getItem('clave'), accion: 'preguntar', pregunta: texto, historial }) });
+      const d = await r.json();
+      CHAT.push({ rol: 'ia', texto: d.ok ? d.respuesta : 'Uy, no pude responder: ' + (d.error || 'error') });
+    } catch (e) { CHAT.push({ rol: 'ia', texto: 'No hay conexión con el motor. Intenta de nuevo.' }); }
+    pintar(false);
+  }
+  document.getElementById('enviar').onclick = () => enviar();
+  entrada.onkeydown = e => { if (e.key === 'Enter') enviar(); };
+  pintar(false);
 }
 
 cargar();
