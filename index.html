@@ -312,7 +312,9 @@ function pintarInicio({ movimientos = [], tarjetas = [], recordatorios = [] }) {
 // ---------- 3b. Tarjetas ----------
 function pintarTarjetas({ movimientos = [], tarjetas = [], beneficios = [] }) {
   const hoy = hoyCero(), movs = prepararMovs(movimientos);
-  const dudoso = b => /^s[ií]|terminó/i.test(b['Por confirmar'] || '');
+  const dudoso = b => /^s[ií]|terminó/i.test(b['Por confirmar'] || '') || (fechaTexto(b['Vigente hasta']) && fechaTexto(b['Vigente hasta']) < hoy);
+  const vigencia = (b, hoy) => { const f = fechaTexto(b['Vigente hasta']); if (!f) return ''; const d = diasEntre(hoy, f);
+    return d < 0 ? ' · ya venció' : d <= 31 ? ` · <span style="color:var(--ambar)">vence en ${d} días (${corto(f)})</span>` : ` · hasta ${corto(f)} ${f.getFullYear()}`; };
   const ancho = Math.min(320, Math.min(window.innerWidth, 480) - 74);
   app.innerHTML = `<div class="entra"><div style="font-size:34px;font-weight:300;letter-spacing:-1px">Tarjetas</div>
     <div class="suave" style="font-size:13px;margin-top:6px">El disponible sale del último dato de tu banco y se actualiza con cada extracto.</div></div>` +
@@ -344,7 +346,7 @@ function pintarTarjetas({ movimientos = [], tarjetas = [], beneficios = [] }) {
          ${t['Cuotas pendientes'] && !/^ninguna/i.test(t['Cuotas pendientes']) ? `<div style="font-size:13px;margin-top:10px"><span class="suave">Cuotas que vienen: </span>${esc(t['Cuotas pendientes'])}</div>` : ''}
          ${t['Cargos del mes'] && t['Cargos del mes'] !== '$0' ? `<div style="font-size:13px;margin-top:8px;${alerta ? 'color:var(--ambar)' : ''}">Te cobraron: ${esc(t['Cargos del mes'])}</div>` : ''}`; })() : ''}
       ${bens.length ? `<div class="rotulo" style="margin:18px 0 4px">Beneficios</div>` + bens.map(b => `<div class="ben ${dudoso(b) ? 'gris' : ''}"><div class="tipo">${esc(b.Tipo)}</div>
-        <div style="flex:1">${esc(b.Beneficio)}<div class="suave" style="font-size:12px;margin-top:1px">${esc(b['Dónde aplica'])}${dudoso(b) ? ' · por confirmar' : ''}</div></div></div>`).join('') : ''}
+        <div style="flex:1">${esc(b.Beneficio)}<div class="suave" style="font-size:12px;margin-top:1px">${esc(b['Dónde aplica'])}${vigencia(b, hoy)}${dudoso(b) && !/terminó/i.test(b['Por confirmar']) ? ' · por confirmar' : ''}</div></div></div>`).join('') : ''}
       ${t.Notas ? `<div class="suave" style="font-size:12px;margin-top:12px">${esc(t.Notas)}</div>` : ''}
     </div>`;
   }).join('');
