@@ -6,10 +6,10 @@
 <meta name="theme-color" content="#050913">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Mis finanzas">
-<title>Mis finanzas</title>
-<link rel="apple-touch-icon" href="icon.png">
-<link rel="icon" type="image/png" href="icon.png">
+<meta name="apple-mobile-web-app-title" content="Tally">
+<title>Tally</title>
+<link rel="apple-touch-icon" href="icon.png?v=2">
+<link rel="icon" type="image/png" href="icon.png?v=2">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800&display=swap">
 <style>
@@ -92,7 +92,7 @@
 
 <script>
 // =====================================================================
-//  EL COMEDOR de "Mis finanzas".
+//  EL COMEDOR de "Tally" (antes Mis finanzas).
 //  1. Pide tu clave una sola vez y la guarda en este celular.
 //  2. Le pide los datos a la cocina (tu motor de Apps Script).
 //  3. Los muestra en tres pestañas: Inicio, Tarjetas y Pregúntame.
@@ -181,7 +181,7 @@ function disponible(t, movs) {
 // ---------- 1. La clave ----------
 function pedirClave(error) {
   app.innerHTML = `<div class="centro entra" style="padding-top:24vh">
-      <div style="font-size:34px;font-weight:300;letter-spacing:-1px">Mis finanzas</div>
+      <div style="font-size:34px;font-weight:300;letter-spacing:-1px">Tally</div>
       <div class="suave" style="margin-top:8px">Escribe tu clave una sola vez.<br>Se guarda solo en este celular.</div>
       ${error ? `<div style="color:var(--ambar);margin-top:12px">${error}</div>` : ''}
       <input id="clave" type="password" placeholder="Tu clave" autocomplete="current-password">
