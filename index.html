@@ -381,9 +381,11 @@ function pintarPreguntame() {
     try {
       const r = await fetch(MOTOR, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({ clave: localStorage.getItem('clave'), accion: 'preguntar', pregunta: texto, historial }) });
-      const d = await r.json();
+      const crudo = await r.text(); let d;
+      try { d = JSON.parse(crudo); } catch (e) { d = { ok: false, error: 'el motor falló (' + (crudo.match(/<title>(.*?)<\/title>/i) || [, 'respuesta rara'])[1] + '). Revisa Executions en Apps Script.' }; }
+      if (d.ok && !d.respuesta) d = { ok: false, error: 'el motor publicado es el viejo. Falta Deploy → New version.' };
       CHAT.push({ rol: 'ia', texto: d.ok ? d.respuesta : 'Uy, no pude responder: ' + (d.error || 'error') });
-    } catch (e) { CHAT.push({ rol: 'ia', texto: 'No hay conexión con el motor. Intenta de nuevo.' }); }
+    } catch (e) { CHAT.push({ rol: 'ia', texto: 'No hay conexión con el motor (' + e.message + '). ' + (DATOS && DATOS.version ? 'El motor nuevo sí está publicado; revisa Executions en Apps Script.' : 'Parece que el motor publicado es el viejo: falta Deploy → New version.') }); }
     pintar(false);
   }
   document.getElementById('enviar').onclick = () => enviar();
