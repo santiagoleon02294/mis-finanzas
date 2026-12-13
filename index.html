@@ -83,6 +83,7 @@
   .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
   .chips span{padding:9px 14px;border-radius:18px;background:var(--vidrio);border:1px solid var(--borde);font-size:14px;cursor:pointer}
   .chips span.sel{background:rgba(59,140,255,.25);border-color:var(--azul);color:#fff}
+  .tope{position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:rgba(5,9,19,.82);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);z-index:8}
   .centro{text-align:center;padding-top:30vh}
   /* Tarjetas desplegables */
   details.tar{padding:0;overflow:hidden}
@@ -95,7 +96,7 @@
   details.sub > summary{list-style:none;display:flex;justify-content:space-between;align-items:center;padding:14px 2px 4px;cursor:pointer}
   details.sub > summary::-webkit-details-marker{display:none}
   /* Pregúntame */
-  #barra{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 86px);width:min(452px, calc(100% - 28px));z-index:6;transition:bottom .15s}
+  #barra{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 86px);width:min(452px, calc(100% - 28px));z-index:6}
   #barra .caja{padding:5px 5px 5px 16px;display:flex;align-items:center;gap:8px;border-radius:24px;background:rgba(14,20,38,.92);border:1px solid var(--borde)}
   #barra input{margin:0;padding:11px 0;border:0;background:transparent;font-size:16px;outline:none;border-radius:0;-webkit-appearance:none}
   #barra input::placeholder{color:var(--suave)}
@@ -109,6 +110,7 @@
 </head>
 <body>
 <div class="luz a"></div><div class="luz b"></div>
+<div class="tope"></div>
 <div class="app" id="app"><div class="centro suave">Cargando…</div></div>
 <nav id="nav">
   <span data-v="inicio" class="activa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><em>Inicio</em></span>
@@ -344,7 +346,7 @@ function pintarInicio({ movimientos = [], tarjetas = [], recordatorios = [] }) {
 
     ${nac ? `<div class="vidrio hoy entra">${plastico(nac.t, 108)}
       <div><div class="suave" style="font-size:12px">Hoy conviene</div><div style="font-size:21px;font-weight:700;margin-top:1px">${esc(nac.nombre)}</div>
-      <div class="suave" style="font-size:13px;margin-top:2px">Pagas el ${corto(nac.pago)} · ${nac.dias} días</div></div></div>
+      <div class="suave" style="font-size:13px;margin-top:2px">Si compras hoy, la pagas el ${corto(nac.pago)} (${nac.dias} días)</div></div></div>
     <div class="mini2 entra">
       <div class="vidrio"><div class="suave" style="font-size:11px">Internacional</div><div style="font-weight:700;margin-top:2px">${esc(intl.nombre)}</div><div class="suave" style="font-size:12px">${esc(intl.t['Comisión internacional'])} de comisión</div></div>
       <div class="vidrio"><div class="suave" style="font-size:11px">Pedidos en Rappi</div><div style="font-weight:700;margin-top:2px">${esc(rappi ? rappi.nombre : nac.nombre)}</div><div class="suave" style="font-size:12px">${esc(rappi ? rappi.t['Beneficio clave'] : '')}</div></div>
@@ -388,7 +390,7 @@ function pintarTarjetas({ movimientos = [], tarjetas = [], beneficios = [] }) {
         <div style="flex:1;min-width:0">
           <div style="font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(t.Tarjeta)}</div>
           <div class="num" style="font-size:19px;font-weight:300;letter-spacing:-.5px;margin-top:1px">${disp === null ? '<span class="suave" style="font-size:13px">Sin dato</span>' : plata(disp)}</div>
-          <div class="suave" style="font-size:11px;margin-top:1px">Paga ${corto(pago)} · <span style="${dp <= 5 ? 'color:var(--ambar)' : ''}">${dp} días</span></div>
+          <div class="suave" style="font-size:11px;margin-top:1px">Próximo pago ${corto(pago)} · <span style="${dp <= 5 ? 'color:var(--ambar)' : ''}">${dp} días</span></div>
         </div>
         <svg class="flecha" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
       </summary>
@@ -424,7 +426,9 @@ function pintarTarjetas({ movimientos = [], tarjetas = [], beneficios = [] }) {
 
 // ---------- 3c. Pregúntame (llega en la próxima lección) ----------
 // Pregúntame: la app le manda tu pregunta al motor, el motor arma un resumen y se lo pregunta a Gemini.
-const CHAT = []; let ESPERANDO = false;   // la conversación vive solo mientras la app está abierta
+const CHAT = []; let ESPERANDO = false;
+// Gemini escribe con **negritas** y viñetas "* ": las convertimos para que no se vean los asteriscos.
+const bonito = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/^\s*[*-]\s+/gm, '• ').replace(/\*(\S[^*]*?)\*/g, '$1').replace(/^#+\s*/gm, '');   // la conversación vive solo mientras la app está abierta
 function pintarPreguntame() {
   const sugerencias = ['Voy a comprar unos tenis de $300.000, ¿con cuál tarjeta?', '¿Cuánto llevo en domicilios este mes?', '¿Qué tarjeta me sirve para una compra internacional?', '¿Cuánto debo pagar este mes y cuándo?'];
   app.innerHTML = `<div class="entra"><div style="font-size:34px;font-weight:300;letter-spacing:-1px">Pregúntame</div>
@@ -436,7 +440,7 @@ function pintarPreguntame() {
       </div></div>`;
   const caja = document.getElementById('chat'), entrada = document.getElementById('pregunta');
   const burbuja = (rol, texto) => `<div style="display:flex;justify-content:${rol === 'yo' ? 'flex-end' : 'flex-start'};margin:10px 0">
-      <div class="${rol === 'yo' ? '' : 'vidrio'}" style="max-width:84%;padding:12px 15px;border-radius:18px;font-size:15px;line-height:1.45;white-space:pre-wrap;${rol === 'yo' ? 'background:var(--azul);color:#fff;border-bottom-right-radius:6px' : 'border-bottom-left-radius:6px'}">${esc(texto)}</div></div>`;
+      <div class="${rol === 'yo' ? '' : 'vidrio'}" style="max-width:84%;padding:12px 15px;border-radius:18px;font-size:15px;line-height:1.45;white-space:pre-wrap;${rol === 'yo' ? 'background:var(--azul);color:#fff;border-bottom-right-radius:6px' : 'border-bottom-left-radius:6px'}">${rol === 'yo' ? esc(texto) : bonito(texto)}</div></div>`;
   const pintar = (pensando) => {
     caja.innerHTML = CHAT.length ? CHAT.map(m => burbuja(m.rol, m.texto)).join('') + (pensando ? `<div style="margin:10px 0"><div class="vidrio" style="display:inline-block;padding:14px 16px;border-radius:18px;border-bottom-left-radius:6px"><span class="puntos"><span></span><span></span><span></span></span><span id="seg" class="suave" style="font-size:12px;margin-left:4px"></span></div></div>` : '')
       : `<div class="rotulo"><span>Prueba con</span></div><div class="vidrio panel">${sugerencias.map(p => `<div class="mov sug" style="cursor:pointer"><div class="ic">${ic('recibo')}</div><div style="font-size:15px">${esc(p)}</div></div>`).join('')}</div>`;
@@ -465,16 +469,20 @@ function pintarPreguntame() {
   boton.onclick = () => enviar();
   entrada.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); enviar(); } };
   // Con el teclado abierto: se esconde el menú y la barra se pega justo encima del teclado.
-  const ajustar = () => { const vv = window.visualViewport; if (!vv) return;
-    const tecla = window.innerHeight - vv.height - vv.offsetTop;
-    if (tecla > 80) { document.body.classList.add('escribiendo'); barra.style.bottom = (tecla + 8) + 'px'; }
-    else { document.body.classList.remove('escribiendo'); barra.style.bottom = ''; } };
+  const ajustar = () => {
+    const vv = window.visualViewport, activa = document.activeElement === entrada;
+    if (!activa || !vv) { document.body.classList.remove('escribiendo'); barra.style.top = ''; barra.style.bottom = ''; return; }
+    // En el iPhone el teclado no achica la pantalla: medimos el área visible y ponemos la barra justo al final de ella.
+    document.body.classList.add('escribiendo');
+    barra.style.bottom = 'auto';
+    barra.style.top = (vv.offsetTop + vv.height - barra.offsetHeight - 8) + 'px';
+  };
   if (window.visualViewport && !window.__vvListo) { window.__vvListo = true;
     visualViewport.addEventListener('resize', () => window.__ajustarBarra && window.__ajustarBarra());
     visualViewport.addEventListener('scroll', () => window.__ajustarBarra && window.__ajustarBarra()); }
   window.__ajustarBarra = () => { if (document.getElementById('barra')) ajustar(); else document.body.classList.remove('escribiendo'); };
-  entrada.onfocus = () => setTimeout(ajustar, 300);
-  entrada.onblur = () => setTimeout(ajustar, 300);
+  entrada.onfocus = () => { ajustar(); setTimeout(ajustar, 150); setTimeout(ajustar, 450); };
+  entrada.onblur = () => setTimeout(ajustar, 50);
   pintar(false);
 }
 
