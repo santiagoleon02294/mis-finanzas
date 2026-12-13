@@ -116,7 +116,7 @@ const ICONOS = {
   actualizar:'<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>',
 };
 const ic = (n, s = 19) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICONOS[n] || ICONOS.recibo}</svg>`;
-const ICONO_CAT = { Domicilios: 'bolsa', Transporte: 'carro', Mercado: 'mercado', Suscripciones: 'play', Comida: 'comida', Transferencia: 'flechas', Ingreso: 'ingreso' };
+const ICONO_CAT = { Domicilios: 'bolsa', Transporte: 'carro', Mercado: 'mercado', Suscripciones: 'play', Comida: 'comida', Transferencia: 'flechas', Ingreso: 'ingreso', Compras: 'bolsa', Recargas: 'flechas', 'Pago de tarjeta': 'flechas' };
 
 // ---------- Dibujo de cada tarjeta física (aproximado; se afina con las fotos) ----------
 function plastico(t, w = 300) {
@@ -156,14 +156,25 @@ function ultimoCorte(tar, hoy) {
   return hoy.getDate() > c ? new Date(a, m, c) : new Date(a, m - 1, diaCorte(tar['Día de corte'], a, m - 1));
 }
 function proximoPago(t, hoy) {
+  const exacta = fechaTexto(t['Fecha límite']);           // la fecha exacta del último extracto manda, si aún no pasa
+  if (exacta && exacta >= hoy) return exacta;
   const corte = ultimoCorte(t, hoy);
   let f = new Date(corte.getFullYear(), corte.getMonth() + 1, diaPago(t['Día límite de pago']));
   if (f < hoy) f = new Date(corte.getFullYear(), corte.getMonth() + 2, diaPago(t['Día límite de pago']));
   return f;
 }
+function fechaTexto(t) { const m = String(t || '').match(/(\d{4})-(\d{2})-(\d{2})/); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; }
 const prepararMovs = ms => ms.map(x => ({ ...x, monto: numero(x['Monto (COP)']), fecha: new Date(String(x['Fecha y hora']).replace(' ', 'T')) })).sort((p, q) => q.fecha - p.fecha);
-const cuenta = x => !x['Cruzado con'] && x.Tipo !== 'Transferencia propia';   // cruzados y transferencias propias no cuentan
+const cuenta = x => !x['Cruzado con'] && x.Tipo !== 'Transferencia propia' && x.Tipo !== 'Pago';   // pagos de tarjeta no son gasto   // cruzados y transferencias propias no cuentan
 const usadoDesdeCorte = (t, movs, hoy) => { const c = ultimoCorte(t, hoy); return movs.filter(x => x.Tarjeta === t.Tarjeta && x.Tipo === 'Compra' && cuenta(x) && x.fecha > c).reduce((s, x) => s + x.monto, 0); };
+// Cupo disponible real: el último dato del banco (columna "Cupo disponible") menos lo comprado después de esa fecha.
+// Si no hay dato, devuelve null y la app dice "sin dato" en vez de inventar.
+function disponible(t, movs) {
+  if (String(t['Cupo disponible (COP)'] || '').trim() === '') return null;
+  const desde = new Date(String(t['Cupo disponible al'] || '2000-01-01').replace(' ', 'T'));
+  const despues = movs.filter(x => x.Tarjeta === t.Tarjeta && x.Tipo === 'Compra' && cuenta(x) && x.fecha > desde).reduce((s, x) => s + x.monto, 0);
+  return numero(t['Cupo disponible (COP)']) - despues;
+}
 
 // ---------- 1. La clave ----------
 function pedirClave(error) {
@@ -230,7 +241,7 @@ function pintarInicio({ movimientos = [], tarjetas = [], recordatorios = [] }) {
 
   const opciones = tarjetas.filter(t => t.Tarjeta).map(t => {
     const pago = fechaPagoSiComproHoy(t, hoy);
-    return { t, nombre: t.Tarjeta, pago, dias: diasEntre(hoy, pago), lleno: usadoDesdeCorte(t, movs, hoy) / (numero(t['Cupo (COP)']) || 1), comision: porcentaje(t['Comisión internacional']) };
+    return { t, nombre: t.Tarjeta, pago, dias: diasEntre(hoy, pago), lleno: disponible(t, movs) === null ? 0 : 1 - disponible(t, movs) / (numero(t['Cupo (COP)']) || 1), comision: porcentaje(t['Comisión internacional']) };
   }).filter(o => o.lleno < 0.7);                                   // si ya usaste más del 70% del cupo, no la sugiere
   const nac = [...opciones].sort((p, q) => q.dias - p.dias)[0];
   const intl = [...opciones].sort((p, q) => p.comision - q.comision || q.dias - p.dias)[0];
@@ -250,10 +261,11 @@ function pintarInicio({ movimientos = [], tarjetas = [], recordatorios = [] }) {
     const etq = d === 0 ? 'Hoy' : d === 1 ? 'Ayer' : `${DIAS[x.fecha.getDay()]} ${x.fecha.getDate()}`;
     if (etq !== diaActual) { lista += `<div class="dia">${etq}</div>`; diaActual = etq; }
     const entra = x.Tipo === 'Devolución' || x.Tipo === 'Ingreso';
+    if (x.Tipo === 'Pago') x['Categoría'] = 'Pago de tarjeta';
     lista += `<div class="mov ${cuenta(x) ? '' : 'tachado'}"><div class="ic">${ic(ICONO_CAT[x['Categoría']])}</div>
       <div style="flex:1;min-width:0"><div class="nom" style="font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(x.Comercio)}</div>
       <div class="suave" style="font-size:12px;margin-top:1px">${esc(x['Categoría'])} · ${esc(x.Tarjeta)}</div></div>
-      <div class="num ${entra ? 'mas' : ''}" style="font-size:15px">${entra ? '+' : '−'}${plata(x.monto)}</div></div>`;
+      <div class="num ${entra ? 'mas' : ''}" style="font-size:15px;text-align:right">${x['Monto (USD)'] ? `${entra ? '+' : '−'}USD ${esc(x['Monto (USD)'])}${x.monto ? `<div class="suave" style="font-size:11px">≈ ${plata(x.monto)}</div>` : ''}` : `${entra ? '+' : '−'}${plata(x.monto)}`}</div></div>`;
   });
 
   app.innerHTML = `
@@ -301,21 +313,34 @@ function pintarTarjetas({ movimientos = [], tarjetas = [], beneficios = [] }) {
   const dudoso = b => /^s[ií]|terminó/i.test(b['Por confirmar'] || '');
   const ancho = Math.min(320, Math.min(window.innerWidth, 480) - 74);
   app.innerHTML = `<div class="entra"><div style="font-size:34px;font-weight:300;letter-spacing:-1px">Tarjetas</div>
-    <div class="suave" style="font-size:13px;margin-top:6px">El cupo usado es aproximado: solo cuenta lo registrado desde el último corte.</div></div>` +
+    <div class="suave" style="font-size:13px;margin-top:6px">El disponible sale del último dato de tu banco y se actualiza con cada extracto.</div></div>` +
   tarjetas.filter(t => t.Tarjeta).map(t => {
-    const usado = usadoDesdeCorte(t, movs, hoy), cupo = numero(t['Cupo (COP)']) || 1, pago = proximoPago(t, hoy), corte = String(t['Día de corte']).trim();
+    const cupo = numero(t['Cupo (COP)']) || 1, disp = disponible(t, movs), usado = disp === null ? 0 : cupo - disp, pago = proximoPago(t, hoy), corte = String(t['Día de corte']).trim();
     const bens = beneficios.filter(b => b.Tarjeta === t.Tarjeta);
     return `<div class="vidrio tar entra">
       <div style="display:flex;justify-content:center">${plastico(t, ancho)}</div>
-      <div class="fila" style="margin-top:18px"><div><div class="suave" style="font-size:12px">Disponible aprox.</div><div class="num" style="font-size:26px;font-weight:300;letter-spacing:-1px">${plata(cupo - usado)}</div></div>
-        <div style="text-align:right"><div class="suave" style="font-size:12px">Usado</div><div class="num">${plata(usado)}</div></div></div>
-      <div class="riel" style="height:5px;margin-top:10px"><div style="width:${Math.max(1, Math.min(100, usado / cupo * 100))}%"></div></div>
+      <div class="fila" style="margin-top:18px"><div><div class="suave" style="font-size:12px">Disponible</div><div class="num" style="font-size:26px;font-weight:300;letter-spacing:-1px">${disp === null ? '<span class="suave" style="font-size:18px">Sin dato todavía</span>' : plata(disp)}</div></div>
+        <div style="text-align:right"><div class="suave" style="font-size:12px">Cupo total</div><div class="num">${plata(cupo)}</div></div></div>
+      ${disp === null ? '' : `<div class="riel" style="height:5px;margin-top:10px"><div style="width:${Math.max(1, Math.min(100, usado / cupo * 100))}%"></div></div>
+      <div class="suave" style="font-size:11px;margin-top:6px">Dato del banco del ${fechaTexto(t['Cupo disponible al']) ? corto(fechaTexto(t['Cupo disponible al'])) : esc(t['Cupo disponible al'])}, menos lo que has comprado después.</div>`}
       <div class="datos">
         <div><div class="suave" style="font-size:11px">Próximo pago</div><div style="margin-top:2px">${corto(pago)} · <span style="${diasEntre(hoy, pago) <= 5 ? 'color:var(--ambar)' : ''}">${diasEntre(hoy, pago)} días</span></div></div>
         <div><div class="suave" style="font-size:11px">Corte</div><div style="margin-top:2px">${/^\d+$/.test(corte) ? 'Día ' + esc(corte) : esc(corte)}</div></div>
         <div><div class="suave" style="font-size:11px">Cuota de manejo</div><div style="margin-top:2px">${esc(t['Cuota de manejo'])}</div></div>
         <div><div class="suave" style="font-size:11px">Comisión internacional</div><div style="margin-top:2px">${esc(t['Comisión internacional'])}</div></div>
       </div>
+      ${(() => { const usd = movs.filter(x => x.Tarjeta === t.Tarjeta && x['Monto (USD)'] && cuenta(x) && x.fecha > ultimoCorte(t, hoy)).reduce((u, x) => u + parseFloat(String(x['Monto (USD)']).replace(',', '.')), 0);
+         return usd ? `<div class="vidrio" style="margin-top:12px;padding:12px 14px;border-radius:16px"><div class="suave" style="font-size:11px">Compras en dólares desde el corte</div><div class="num" style="margin-top:2px">USD ${usd.toFixed(2).replace('.', ',')}</div><div class="suave" style="font-size:11px">Esta tarjeta guarda esa deuda en dólares</div></div>` : ''; })()}
+      ${t['Pago total'] ? (() => { const lim = fechaTexto(t['Fecha límite']), paso = lim && lim < hoy, alerta = /mora|inter/i.test(t['Cargos del mes'] || '');
+         return `<div class="rotulo" style="margin:18px 0 4px">Último extracto · ${esc(t['Extracto (periodo)'])}</div>
+         <div class="datos">
+           <div><div class="suave" style="font-size:11px">Pago total</div><div class="num" style="margin-top:2px">${plata(numero(t['Pago total']))}</div></div>
+           <div><div class="suave" style="font-size:11px">Pago mínimo</div><div class="num" style="margin-top:2px">${plata(numero(t['Pago mínimo']))}</div></div>
+           <div><div class="suave" style="font-size:11px">Pagar antes de</div><div style="margin-top:2px">${lim ? corto(lim) + (paso ? ' · ya pasó' : ' · ' + diasEntre(hoy, lim) + ' días') : '—'}</div></div>
+           <div><div class="suave" style="font-size:11px">Deuda en dólares</div><div class="num" style="margin-top:2px">USD ${esc(t['Deuda en USD'] || '0')}</div></div>
+         </div>
+         ${t['Cuotas pendientes'] && !/^ninguna/i.test(t['Cuotas pendientes']) ? `<div style="font-size:13px;margin-top:10px"><span class="suave">Cuotas que vienen: </span>${esc(t['Cuotas pendientes'])}</div>` : ''}
+         ${t['Cargos del mes'] && t['Cargos del mes'] !== '$0' ? `<div style="font-size:13px;margin-top:8px;${alerta ? 'color:var(--ambar)' : ''}">Te cobraron: ${esc(t['Cargos del mes'])}</div>` : ''}`; })() : ''}
       ${bens.length ? `<div class="rotulo" style="margin:18px 0 4px">Beneficios</div>` + bens.map(b => `<div class="ben ${dudoso(b) ? 'gris' : ''}"><div class="tipo">${esc(b.Tipo)}</div>
         <div style="flex:1">${esc(b.Beneficio)}<div class="suave" style="font-size:12px;margin-top:1px">${esc(b['Dónde aplica'])}${dudoso(b) ? ' · por confirmar' : ''}</div></div></div>`).join('') : ''}
       ${t.Notas ? `<div class="suave" style="font-size:12px;margin-top:12px">${esc(t.Notas)}</div>` : ''}
