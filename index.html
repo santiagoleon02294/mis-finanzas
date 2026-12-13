@@ -79,6 +79,27 @@
   input{width:100%;padding:15px;border-radius:16px;border:1px solid var(--borde);background:var(--vidrio);color:var(--texto);margin-top:20px}
   button{width:100%;padding:15px;border:0;border-radius:16px;background:var(--azul);color:#fff;font-weight:700;margin-top:10px}
   .centro{text-align:center;padding-top:30vh}
+  /* Tarjetas desplegables */
+  details.tar{padding:0;overflow:hidden}
+  details.tar > summary{list-style:none;display:flex;align-items:center;gap:14px;padding:14px;cursor:pointer}
+  details.tar > summary::-webkit-details-marker{display:none}
+  .flecha{transition:transform .25s;color:var(--suave);flex:none}
+  details[open] > summary .flecha{transform:rotate(180deg)}
+  .cuerpo{padding:0 16px 16px}
+  details.sub{margin-top:14px;border-top:1px solid var(--linea)}
+  details.sub > summary{list-style:none;display:flex;justify-content:space-between;align-items:center;padding:14px 2px 4px;cursor:pointer}
+  details.sub > summary::-webkit-details-marker{display:none}
+  /* Pregúntame */
+  #barra{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 86px);width:min(452px, calc(100% - 28px));z-index:6;transition:bottom .15s}
+  #barra .caja{padding:5px 5px 5px 16px;display:flex;align-items:center;gap:8px;border-radius:24px;background:rgba(14,20,38,.92);border:1px solid var(--borde)}
+  #barra input{margin:0;padding:11px 0;border:0;background:transparent;font-size:16px;outline:none;border-radius:0;-webkit-appearance:none}
+  #barra input::placeholder{color:var(--suave)}
+  #barra button{margin:0;width:40px;height:40px;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none}
+  #barra button:disabled{opacity:.4}
+  body.escribiendo nav{display:none}
+  .puntos span{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--suave);margin-right:4px;animation:punto 1.2s infinite}
+  .puntos span:nth-child(2){animation-delay:.2s}.puntos span:nth-child(3){animation-delay:.4s}
+  @keyframes punto{0%,80%,100%{opacity:.25}40%{opacity:1}}
 </style>
 </head>
 <body>
@@ -236,7 +257,7 @@ async function cargar() {
 
 // ---------- Cambiar de pestaña ----------
 function mostrar(v) {
-  VISTA = v;
+  VISTA = v; document.body.classList.remove('escribiendo');
   document.querySelectorAll('#nav span').forEach(s => s.classList.toggle('activa', s.dataset.v === v));
   window.scrollTo(0, 0);
   if (!DATOS) return;
@@ -350,13 +371,23 @@ function pintarTarjetas({ movimientos = [], tarjetas = [], beneficios = [] }) {
     return d < 0 ? ' · ya venció' : d <= 31 ? ` · <span style="color:var(--ambar)">vence en ${d} días (${corto(f)})</span>` : ` · hasta ${corto(f)} ${f.getFullYear()}`; };
   const ancho = Math.min(320, Math.min(window.innerWidth, 480) - 74);
   app.innerHTML = `<div class="entra"><div style="font-size:34px;font-weight:300;letter-spacing:-1px">Tarjetas</div>
-    <div class="suave" style="font-size:13px;margin-top:6px">El disponible sale del último dato de tu banco y se actualiza con cada extracto.</div></div>` +
+    <div class="suave" style="font-size:13px;margin-top:6px">Toca una tarjeta para ver el detalle.</div></div>` +
   tarjetas.filter(t => t.Tarjeta).map(t => {
     const cupo = numero(t['Cupo (COP)']) || 1, disp = disponible(t, movs), usado = disp === null ? 0 : cupo - disp, pago = proximoPago(t, hoy), corte = String(t['Día de corte']).trim();
     const bens = beneficios.filter(b => b.Tarjeta === t.Tarjeta);
-    return `<div class="vidrio tar entra">
-      <div style="display:flex;justify-content:center">${plastico(t, ancho)}</div>
-      <div class="fila" style="margin-top:18px"><div><div class="suave" style="font-size:12px">Disponible</div><div class="num" style="font-size:26px;font-weight:300;letter-spacing:-1px">${disp === null ? '<span class="suave" style="font-size:18px">Sin dato todavía</span>' : plata(disp)}</div></div>
+    const dp = diasEntre(hoy, pago);
+    return `<details class="vidrio tar entra">
+      <summary>
+        ${plastico(t, 84)}
+        <div style="flex:1;min-width:0">
+          <div style="font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(t.Tarjeta)}</div>
+          <div class="num" style="font-size:19px;font-weight:300;letter-spacing:-.5px;margin-top:1px">${disp === null ? '<span class="suave" style="font-size:13px">Sin dato</span>' : plata(disp)}</div>
+          <div class="suave" style="font-size:11px;margin-top:1px">Paga ${corto(pago)} · <span style="${dp <= 5 ? 'color:var(--ambar)' : ''}">${dp} días</span></div>
+        </div>
+        <svg class="flecha" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+      </summary>
+      <div class="cuerpo">
+      <div class="fila" style="margin-top:2px"><div><div class="suave" style="font-size:12px">Disponible</div><div class="num" style="font-size:26px;font-weight:300;letter-spacing:-1px">${disp === null ? '<span class="suave" style="font-size:18px">Sin dato todavía</span>' : plata(disp)}</div></div>
         <div style="text-align:right"><div class="suave" style="font-size:12px">Cupo total</div><div class="num">${plata(cupo)}</div></div></div>
       ${disp === null ? '' : `<div class="riel" style="height:5px;margin-top:10px"><div style="width:${Math.max(1, Math.min(100, usado / cupo * 100))}%"></div></div>
       <div class="suave" style="font-size:11px;margin-top:6px">Dato del banco del ${fechaTexto(t['Cupo disponible al']) ? corto(fechaTexto(t['Cupo disponible al'])) : esc(t['Cupo disponible al'])}, menos lo que has comprado después.</div>`}
@@ -369,7 +400,7 @@ function pintarTarjetas({ movimientos = [], tarjetas = [], beneficios = [] }) {
       ${(() => { const usd = movs.filter(x => x.Tarjeta === t.Tarjeta && x['Monto (USD)'] && cuenta(x) && x.fecha > ultimoCorte(t, hoy)).reduce((u, x) => u + parseFloat(String(x['Monto (USD)']).replace(',', '.')), 0);
          return usd ? `<div class="vidrio" style="margin-top:12px;padding:12px 14px;border-radius:16px"><div class="suave" style="font-size:11px">Compras en dólares desde el corte</div><div class="num" style="margin-top:2px">USD ${usd.toFixed(2).replace('.', ',')}</div><div class="suave" style="font-size:11px">Esta tarjeta guarda esa deuda en dólares</div></div>` : ''; })()}
       ${t['Pago total'] ? (() => { const lim = fechaTexto(t['Fecha límite']), paso = lim && lim < hoy, alerta = /mora|inter/i.test(t['Cargos del mes'] || '');
-         return `<div class="rotulo" style="margin:18px 0 4px">Último extracto · ${esc(t['Extracto (periodo)'])}</div>
+         return `<details class="sub"><summary><span class="rotulo">Último extracto · ${esc(t['Extracto (periodo)'])}</span><svg class="flecha" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary>
          <div class="datos">
            <div><div class="suave" style="font-size:11px">Pago total</div><div class="num" style="margin-top:2px">${plata(numero(t['Pago total']))}</div></div>
            <div><div class="suave" style="font-size:11px">Pago mínimo</div><div class="num" style="margin-top:2px">${plata(numero(t['Pago mínimo']))}</div></div>
@@ -377,52 +408,67 @@ function pintarTarjetas({ movimientos = [], tarjetas = [], beneficios = [] }) {
            <div><div class="suave" style="font-size:11px">Deuda en dólares</div><div class="num" style="margin-top:2px">USD ${esc(t['Deuda en USD'] || '0')}</div></div>
          </div>
          ${t['Cuotas pendientes'] && !/^ninguna/i.test(t['Cuotas pendientes']) ? `<div style="font-size:13px;margin-top:10px"><span class="suave">Cuotas que vienen: </span>${esc(t['Cuotas pendientes'])}</div>` : ''}
-         ${t['Cargos del mes'] && t['Cargos del mes'] !== '$0' ? `<div style="font-size:13px;margin-top:8px;${alerta ? 'color:var(--ambar)' : ''}">Te cobraron: ${esc(t['Cargos del mes'])}</div>` : ''}`; })() : ''}
-      ${bens.length ? `<div class="rotulo" style="margin:18px 0 4px">Beneficios</div>` + bens.map(b => `<div class="ben ${dudoso(b) ? 'gris' : ''}"><div class="tipo">${esc(b.Tipo)}</div>
-        <div style="flex:1">${esc(b.Beneficio)}<div class="suave" style="font-size:12px;margin-top:1px">${esc(b['Dónde aplica'])}${vigencia(b, hoy)}${dudoso(b) && !/terminó/i.test(b['Por confirmar']) ? ' · por confirmar' : ''}</div></div></div>`).join('') : ''}
+         ${t['Cargos del mes'] && t['Cargos del mes'] !== '$0' ? `<div style="font-size:13px;margin-top:8px;${alerta ? 'color:var(--ambar)' : ''}">Te cobraron: ${esc(t['Cargos del mes'])}</div>` : ''}</details>`; })() : ''}
+      ${bens.length ? `<details class="sub"><summary><span class="rotulo">Beneficios (${bens.filter(b => !dudoso(b)).length})</span><svg class="flecha" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary>` + bens.map(b => `<div class="ben ${dudoso(b) ? 'gris' : ''}"><div class="tipo">${esc(b.Tipo)}</div>
+        <div style="flex:1">${esc(b.Beneficio)}<div class="suave" style="font-size:12px;margin-top:1px">${esc(b['Dónde aplica'])}${vigencia(b, hoy)}${dudoso(b) && !/terminó/i.test(b['Por confirmar']) ? ' · por confirmar' : ''}</div></div></div>`).join('') + '</details>' : ''}
       ${t.Notas ? `<div class="suave" style="font-size:12px;margin-top:12px">${esc(t.Notas)}</div>` : ''}
-    </div>`;
+      </div></details>`;
   }).join('');
 }
 
 // ---------- 3c. Pregúntame (llega en la próxima lección) ----------
 // Pregúntame: la app le manda tu pregunta al motor, el motor arma un resumen y se lo pregunta a Gemini.
-const CHAT = [];   // la conversación vive solo mientras la app está abierta
+const CHAT = []; let ESPERANDO = false;   // la conversación vive solo mientras la app está abierta
 function pintarPreguntame() {
   const sugerencias = ['Voy a comprar unos tenis de $300.000, ¿con cuál tarjeta?', '¿Cuánto llevo en domicilios este mes?', '¿Qué tarjeta me sirve para una compra internacional?', '¿Cuánto debo pagar este mes y cuándo?'];
   app.innerHTML = `<div class="entra"><div style="font-size:34px;font-weight:300;letter-spacing:-1px">Pregúntame</div>
     <div class="suave" style="font-size:13px;margin-top:6px">Tu asesor, con un resumen de tus datos reales.</div></div>
     <div id="chat" style="margin-top:18px;padding-bottom:150px"></div>
-    <div style="position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 84px);width:min(452px, calc(100% - 28px));z-index:4">
-      <div class="vidrio" style="padding:6px 6px 6px 16px;display:flex;align-items:center;gap:8px;border-radius:22px;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)">
-        <input id="pregunta" placeholder="Escribe tu pregunta…" enterkeyhint="send" style="margin:0;padding:10px 0;border:0;background:transparent;font-size:16px">
-        <button id="enviar" aria-label="Enviar" style="margin:0;width:42px;height:42px;padding:0;border-radius:16px;display:flex;align-items:center;justify-content:center">${ic('enviar', 20)}</button>
+    <div id="barra"><div class="caja">
+        <input id="pregunta" placeholder="Escribe tu pregunta…" enterkeyhint="send" autocomplete="off" autocorrect="on">
+        <button id="enviar" aria-label="Enviar">${ic('enviar', 18)}</button>
       </div></div>`;
   const caja = document.getElementById('chat'), entrada = document.getElementById('pregunta');
   const burbuja = (rol, texto) => `<div style="display:flex;justify-content:${rol === 'yo' ? 'flex-end' : 'flex-start'};margin:10px 0">
       <div class="${rol === 'yo' ? '' : 'vidrio'}" style="max-width:84%;padding:12px 15px;border-radius:18px;font-size:15px;line-height:1.45;white-space:pre-wrap;${rol === 'yo' ? 'background:var(--azul);color:#fff;border-bottom-right-radius:6px' : 'border-bottom-left-radius:6px'}">${esc(texto)}</div></div>`;
   const pintar = (pensando) => {
-    caja.innerHTML = CHAT.length ? CHAT.map(m => burbuja(m.rol, m.texto)).join('') + (pensando ? burbuja('ia', 'Pensando…') : '')
+    caja.innerHTML = CHAT.length ? CHAT.map(m => burbuja(m.rol, m.texto)).join('') + (pensando ? `<div style="margin:10px 0"><div class="vidrio" style="display:inline-block;padding:14px 16px;border-radius:18px;border-bottom-left-radius:6px"><span class="puntos"><span></span><span></span><span></span></span><span id="seg" class="suave" style="font-size:12px;margin-left:4px"></span></div></div>` : '')
       : `<div class="rotulo"><span>Prueba con</span></div><div class="vidrio panel">${sugerencias.map(p => `<div class="mov sug" style="cursor:pointer"><div class="ic">${ic('recibo')}</div><div style="font-size:15px">${esc(p)}</div></div>`).join('')}</div>`;
     caja.querySelectorAll('.sug').forEach(el => el.onclick = () => enviar(el.textContent.trim()));
     window.scrollTo(0, document.body.scrollHeight);
   };
   async function enviar(texto) {
     texto = (texto || entrada.value).trim(); if (!texto) return;
-    entrada.value = ''; const historial = CHAT.slice(-6);
+    if (ESPERANDO) return; ESPERANDO = true; boton.disabled = true;
+    entrada.value = ''; entrada.blur(); const historial = CHAT.slice(-6);
     CHAT.push({ rol: 'yo', texto }); pintar(true);
+    const t0 = Date.now(), reloj = setInterval(() => { const el = document.getElementById('seg'); if (el) el.textContent = Math.round((Date.now() - t0) / 1000) + ' s'; }, 1000);
+    const corte = new AbortController(), limite = setTimeout(() => corte.abort(), 70000);
     try {
-      const r = await fetch(MOTOR, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      const r = await fetch(MOTOR, { method: 'POST', signal: corte.signal, headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({ clave: leerClave(), accion: 'preguntar', pregunta: texto, historial }) });
       const crudo = await r.text(); let d;
       try { d = JSON.parse(crudo); } catch (e) { d = { ok: false, error: 'el motor falló (' + (crudo.match(/<title>(.*?)<\/title>/i) || [, 'respuesta rara'])[1] + '). Revisa Executions en Apps Script.' }; }
       if (d.ok && !d.respuesta) d = { ok: false, error: 'el motor publicado es el viejo. Falta Deploy → New version.' };
       CHAT.push({ rol: 'ia', texto: d.ok ? d.respuesta : 'Uy, no pude responder: ' + (d.error || 'error') });
-    } catch (e) { CHAT.push({ rol: 'ia', texto: 'No hay conexión con el motor (' + e.message + '). ' + (DATOS && DATOS.version ? 'El motor nuevo sí está publicado; revisa Executions en Apps Script.' : 'Parece que el motor publicado es el viejo: falta Deploy → New version.') }); }
+    } catch (e) { if (e.name === 'AbortError') CHAT.push({ rol: 'ia', texto: 'Se demoró más de un minuto y lo corté. Intenta otra vez; si sigue pasando, el motor necesita publicarse con New version.' }); else CHAT.push({ rol: 'ia', texto: 'No hay conexión con el motor (' + e.message + '). ' + (DATOS && DATOS.version ? 'El motor nuevo sí está publicado; revisa Executions en Apps Script.' : 'Parece que el motor publicado es el viejo: falta Deploy → New version.') }); }
+    clearInterval(reloj); clearTimeout(limite); ESPERANDO = false; boton.disabled = false;
     pintar(false);
   }
-  document.getElementById('enviar').onclick = () => enviar();
-  entrada.onkeydown = e => { if (e.key === 'Enter') enviar(); };
+  const boton = document.getElementById('enviar'), barra = document.getElementById('barra');
+  boton.onclick = () => enviar();
+  entrada.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); enviar(); } };
+  // Con el teclado abierto: se esconde el menú y la barra se pega justo encima del teclado.
+  const ajustar = () => { const vv = window.visualViewport; if (!vv) return;
+    const tecla = window.innerHeight - vv.height - vv.offsetTop;
+    if (tecla > 80) { document.body.classList.add('escribiendo'); barra.style.bottom = (tecla + 8) + 'px'; }
+    else { document.body.classList.remove('escribiendo'); barra.style.bottom = ''; } };
+  if (window.visualViewport && !window.__vvListo) { window.__vvListo = true;
+    visualViewport.addEventListener('resize', () => window.__ajustarBarra && window.__ajustarBarra());
+    visualViewport.addEventListener('scroll', () => window.__ajustarBarra && window.__ajustarBarra()); }
+  window.__ajustarBarra = () => { if (document.getElementById('barra')) ajustar(); else document.body.classList.remove('escribiendo'); };
+  entrada.onfocus = () => setTimeout(ajustar, 300);
+  entrada.onblur = () => setTimeout(ajustar, 300);
   pintar(false);
 }
 
