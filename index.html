@@ -78,6 +78,11 @@
   input,button{font:inherit}
   input{width:100%;padding:15px;border-radius:16px;border:1px solid var(--borde);background:var(--vidrio);color:var(--texto);margin-top:20px}
   button{width:100%;padding:15px;border:0;border-radius:16px;background:var(--azul);color:#fff;font-weight:700;margin-top:10px}
+  .hoja-fondo{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:20;display:flex;align-items:flex-end;justify-content:center;animation:entra .2s ease both}
+  .hoja{width:min(480px,100%);background:#0d1426;border:1px solid var(--borde);border-bottom:0;border-radius:26px 26px 0 0;padding:18px 18px calc(env(safe-area-inset-bottom) + 18px)}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+  .chips span{padding:9px 14px;border-radius:18px;background:var(--vidrio);border:1px solid var(--borde);font-size:14px;cursor:pointer}
+  .chips span.sel{background:rgba(59,140,255,.25);border-color:var(--azul);color:#fff}
   .centro{text-align:center;padding-top:30vh}
   /* Tarjetas desplegables */
   details.tar{padding:0;overflow:hidden}
@@ -318,7 +323,8 @@ function pintarInicio({ movimientos = [], tarjetas = [], recordatorios = [] }) {
     if (etq !== diaActual) { lista += `<div class="dia">${etq}</div>`; diaActual = etq; }
     const entra = x.Tipo === 'Devolución' || x.Tipo === 'Ingreso';
     if (x.Tipo === 'Pago') x['Categoría'] = 'Pago de tarjeta';
-    lista += `<div class="mov ${cuenta(x) ? '' : 'tachado'}"><div class="ic">${ic(ICONO_CAT[x['Categoría']])}</div>
+    const editable = x.ID && (x.Tipo === 'Compra' || x.Tipo === 'Devolución');
+    lista += `<div class="mov ${cuenta(x) ? '' : 'tachado'}" ${editable ? `onclick="elegirCategoria('${esc(String(x.ID))}')" style="cursor:pointer"` : ''}><div class="ic">${ic(ICONO_CAT[x['Categoría']])}</div>
       <div style="flex:1;min-width:0"><div class="nom" style="font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(x.Comercio)}</div>
       <div class="suave" style="font-size:12px;margin-top:1px">${esc(x['Categoría'])} · ${esc(x.Tarjeta)}</div></div>
       <div class="num ${entra ? 'mas' : ''}" style="font-size:15px;text-align:right">${x['Monto (USD)'] ? `${entra ? '+' : '−'}USD ${esc(x['Monto (USD)'])}${x.monto ? `<div class="suave" style="font-size:11px">≈ ${plata(x.monto)}</div>` : ''}` : `${entra ? '+' : '−'}${plata(x.monto)}`}</div></div>`;
@@ -471,6 +477,34 @@ function pintarPreguntame() {
   entrada.onblur = () => setTimeout(ajustar, 300);
   pintar(false);
 }
+
+// ---------- Cambiar la categoría de un movimiento (tocándolo en Inicio) ----------
+const LISTA_CATS = ['Comida', 'Mercado', 'Domicilios', 'Transporte', 'Compras', 'Suscripciones', 'Recargas', 'Salud', 'Entretenimiento', 'Servicios', 'Viajes', 'Educación', 'Otros'];
+function elegirCategoria(id) {
+  const m = (DATOS.movimientos || []).find(x => String(x.ID) === id); if (!m) return;
+  const fondo = document.createElement('div'); fondo.className = 'hoja-fondo';
+  fondo.innerHTML = `<div class="hoja" onclick="event.stopPropagation()">
+    <div class="suave" style="font-size:12px">Categoría de</div>
+    <div style="font-weight:700;font-size:17px;margin-top:2px">${esc(m.Comercio)}</div>
+    <div class="chips">${LISTA_CATS.map(c => `<span class="${c === m['Categoría'] ? 'sel' : ''}">${c}</span>`).join('')}</div>
+    <label style="display:flex;gap:10px;align-items:center;margin-top:16px;font-size:14px" class="suave">
+      <input type="checkbox" id="recordar" style="width:20px;height:20px;margin:0;accent-color:var(--azul)"> Usarla siempre para este comercio</label>
+    <div id="estadoCat" class="suave" style="font-size:12px;margin-top:10px;min-height:16px"></div></div>`;
+  fondo.onclick = () => fondo.remove();
+  document.body.appendChild(fondo);
+  fondo.querySelectorAll('.chips span').forEach(el => el.onclick = async () => {
+    const cat = el.textContent, recordar = document.getElementById('recordar').checked, antes = m['Categoría'];
+    m['Categoría'] = cat; fondo.remove(); mostrar(VISTA);          // se ve el cambio de una vez
+    try {
+      const r = await fetch(MOTOR, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ clave: leerClave(), accion: 'categoria', id, categoria: cat, recordar, comercio: m.Comercio }) });
+      const d = await r.json(); if (!d.ok) throw new Error(d.error);
+    } catch (e) { m['Categoría'] = antes; mostrar(VISTA); alertaSuave('No pude guardar el cambio. Intenta otra vez.'); }
+  });
+}
+function alertaSuave(t) { const d = document.createElement('div'); d.textContent = t;
+  d.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 14px);background:#3a2a0a;color:#fbbf24;padding:10px 16px;border-radius:14px;z-index:30;font-size:14px';
+  document.body.appendChild(d); setTimeout(() => d.remove(), 3500); }
 
 cargar();
 </script>
