@@ -96,7 +96,9 @@
   details.sub > summary{list-style:none;display:flex;justify-content:space-between;align-items:center;padding:14px 2px 4px;cursor:pointer}
   details.sub > summary::-webkit-details-marker{display:none}
   /* Pregúntame */
-  #barra{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 86px);width:min(452px, calc(100% - 28px));z-index:6}
+  #barra{position:fixed;left:0;right:0;margin:0 auto;bottom:calc(env(safe-area-inset-bottom) + 86px);width:min(452px, calc(100% - 28px));z-index:6}
+  .cargando{position:fixed;top:env(safe-area-inset-top);left:0;height:2px;width:40%;background:linear-gradient(90deg,transparent,var(--celeste),transparent);z-index:9;animation:barrido 1.1s linear infinite}
+  @keyframes barrido{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
   #barra .caja{padding:5px 5px 5px 16px;display:flex;align-items:center;gap:8px;border-radius:24px;background:rgba(14,20,38,.92);border:1px solid var(--borde)}
   #barra input{margin:0;padding:11px 0;border:0;background:transparent;font-size:16px;outline:none;border-radius:0;-webkit-appearance:none}
   #barra input::placeholder{color:var(--suave)}
@@ -256,14 +258,24 @@ function pedirClave(error) {
 async function cargar() {
   const clave = leerClave();
   if (!clave) return pedirClave();
+  // 1) Abre al instante con lo último que se vio (guardado solo en este celular).
+  let guardado = null; try { guardado = JSON.parse(localStorage.getItem('datos') || 'null'); } catch (e) {}
+  if (guardado && !DATOS) { DATOS = guardado; mostrar(VISTA); }
+  cargando(true);
+  // 2) Pide los datos frescos al motor y actualiza sin que se note.
   try {
     const r = await fetch(MOTOR + '?clave=' + encodeURIComponent(clave));
     const datos = await r.json();
-    if (!datos.ok && datos.error === 'clave') { borrarClave(); return pedirClave('Esa clave no es. Intenta otra vez.'); }
-    if (!datos.ok) { app.innerHTML = `<div class="centro suave">El motor respondió con un error (${esc(datos.error || '')}).<br>Tu clave sigue guardada.</div>`; return; }
-    DATOS = datos; mostrar(VISTA);
-  } catch (e) { app.innerHTML = `<div class="centro suave">No pude hablar con la cocina.<br>Revisa tu internet y vuelve a abrir.</div>`; }
+    if (!datos.ok && datos.error === 'clave') { borrarClave(); try { localStorage.removeItem('datos'); } catch (e) {} return pedirClave('Esa clave no es. Intenta otra vez.'); }
+    if (!datos.ok) { if (!DATOS) app.innerHTML = `<div class="centro suave">El motor respondió con un error (${esc(datos.error || '')}).<br>Tu clave sigue guardada.</div>`; return; }
+    DATOS = datos; try { localStorage.setItem('datos', JSON.stringify(datos)); } catch (e) {}
+    if (VISTA !== 'preguntame') mostrar(VISTA);           // en Pregúntame no se repinta, para no borrar lo que escribes
+  } catch (e) { if (!DATOS) app.innerHTML = `<div class="centro suave">No pude hablar con la cocina.<br>Revisa tu internet y vuelve a abrir.</div>`; }
+  finally { cargando(false); }
 }
+function cargando(si) { let b = document.getElementById('cargando');
+  if (si && !b) { b = document.createElement('div'); b.id = 'cargando'; b.className = 'cargando'; document.body.appendChild(b); }
+  if (!si && b) b.remove(); }
 
 // ---------- Cambiar de pestaña ----------
 function mostrar(v) {
@@ -478,7 +490,10 @@ function pintarPreguntame() {
     // En el iPhone el teclado no achica la pantalla: medimos el área visible y ponemos la barra justo al final de ella.
     document.body.classList.add('escribiendo');
     barra.style.bottom = 'auto';
+    entrada.style.caretColor = 'transparent';           // iOS deja el cursor atrás al mover la barra: lo escondemos un instante
     barra.style.top = (vv.offsetTop + vv.height - barra.offsetHeight - 8) + 'px';
+    clearTimeout(window.__cursor);
+    window.__cursor = setTimeout(() => { const n = entrada.value.length; try { entrada.setSelectionRange(n, n); } catch (e) {} entrada.style.caretColor = ''; }, 120);
   };
   if (window.visualViewport && !window.__vvListo) { window.__vvListo = true;
     visualViewport.addEventListener('resize', () => window.__ajustarBarra && window.__ajustarBarra());
