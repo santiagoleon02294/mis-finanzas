@@ -490,10 +490,8 @@ function pintarPreguntame() {
     // En el iPhone el teclado no achica la pantalla: medimos el área visible y ponemos la barra justo al final de ella.
     document.body.classList.add('escribiendo');
     barra.style.bottom = 'auto';
-    entrada.style.caretColor = 'transparent';           // iOS deja el cursor atrás al mover la barra: lo escondemos un instante
-    barra.style.top = (vv.offsetTop + vv.height - barra.offsetHeight - 8) + 'px';
-    clearTimeout(window.__cursor);
-    window.__cursor = setTimeout(() => { const n = entrada.value.length; try { entrada.setSelectionRange(n, n); } catch (e) {} entrada.style.caretColor = ''; }, 120);
+    const nuevo = Math.round(vv.offsetTop + vv.height - barra.offsetHeight - 8);
+    if (Math.abs((parseInt(barra.style.top) || 0) - nuevo) > 2) barra.style.top = nuevo + 'px';   // solo si de verdad cambió: nada de ciclos
   };
   if (window.visualViewport && !window.__vvListo) { window.__vvListo = true;
     visualViewport.addEventListener('resize', () => window.__ajustarBarra && window.__ajustarBarra());
@@ -501,6 +499,8 @@ function pintarPreguntame() {
   window.__ajustarBarra = () => { if (document.getElementById('barra')) ajustar(); else document.body.classList.remove('escribiendo'); };
   entrada.onfocus = () => { ajustar(); setTimeout(ajustar, 150); setTimeout(ajustar, 450); };
   entrada.onblur = () => setTimeout(ajustar, 50);
+  caja.addEventListener('touchstart', () => { if (document.activeElement === entrada) entrada.blur(); }, { passive: true });   // tocar fuera cierra el teclado
+  caja.addEventListener('mousedown', () => { if (document.activeElement === entrada) entrada.blur(); });
   pintar(false);
 }
 
