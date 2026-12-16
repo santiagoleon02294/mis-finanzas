@@ -21,11 +21,12 @@
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{background:var(--fondo)}
   body{margin:0;color:var(--texto);font-family:Manrope,system-ui,sans-serif;-webkit-font-smoothing:antialiased;min-height:100vh;overflow-x:hidden}
-  .luz{position:fixed;border-radius:50%;filter:blur(110px);pointer-events:none;z-index:0}
-  .luz.a{width:440px;height:440px;background:#1d4ed8;left:-160px;top:-170px;opacity:.65}
-  .luz.b{width:320px;height:320px;background:#0891b2;right:-170px;top:42vh;opacity:.38}
+  /* Luces con degradado (sin filtro blur: en el iPhone el blur grande hace lenta la app) */
+  .luz{position:fixed;border-radius:50%;pointer-events:none;z-index:0}
+  .luz.a{width:760px;height:760px;background:radial-gradient(closest-side,rgba(29,78,216,.62),rgba(29,78,216,.25) 45%,transparent);left:-320px;top:-330px}
+  .luz.b{width:600px;height:600px;background:radial-gradient(closest-side,rgba(8,145,178,.36),rgba(8,145,178,.12) 45%,transparent);right:-310px;top:calc(42vh - 140px)}
   .app{position:relative;z-index:1;max-width:480px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 22px) 20px 130px}
-  .vidrio{background:var(--vidrio);border:1px solid var(--borde);border-radius:24px;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+  .vidrio{background:var(--vidrio);border:1px solid var(--borde);border-radius:24px}
   .fila{display:flex;align-items:center;justify-content:space-between;gap:12px}
   .suave{color:var(--suave)}
   .rotulo{font-size:12px;letter-spacing:.8px;color:var(--suave);text-transform:uppercase;font-weight:600}
@@ -70,7 +71,7 @@
   nav{position:fixed;z-index:5;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 14px);
       width:min(420px,calc(100% - 40px));height:62px;border-radius:31px;background:rgba(10,15,30,.72);border:1px solid var(--borde);
       -webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);display:flex;align-items:center;justify-content:space-around;padding:0 8px}
-  nav span{display:flex;align-items:center;gap:7px;color:var(--suave);font-size:13px;font-weight:600;padding:10px 14px;border-radius:22px;cursor:pointer}
+  nav span{touch-action:manipulation;display:flex;align-items:center;gap:7px;color:var(--suave);font-size:13px;font-weight:600;padding:10px 14px;border-radius:22px;cursor:pointer}
   nav span em{font-style:normal;display:none}
   nav span.activa{color:var(--celeste);background:rgba(125,211,252,.12)}
   nav span.activa em{display:inline}
@@ -498,7 +499,7 @@ function pintarPreguntame() {
     visualViewport.addEventListener('scroll', () => window.__ajustarBarra && window.__ajustarBarra()); }
   window.__ajustarBarra = () => { if (document.getElementById('barra')) ajustar(); else document.body.classList.remove('escribiendo'); };
   entrada.onfocus = () => { ajustar(); setTimeout(ajustar, 150); setTimeout(ajustar, 450); };
-  entrada.onblur = () => setTimeout(ajustar, 50);
+  entrada.onblur = () => setTimeout(() => { ajustar(); window.scrollTo(0, window.scrollY); }, 50);   // iOS: reacomoda la pantalla al cerrar el teclado para que el menú reciba los toques
   caja.addEventListener('touchstart', () => { if (document.activeElement === entrada) entrada.blur(); }, { passive: true });   // tocar fuera cierra el teclado
   caja.addEventListener('mousedown', () => { if (document.activeElement === entrada) entrada.blur(); });
   pintar(false);
