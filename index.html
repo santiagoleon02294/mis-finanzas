@@ -107,6 +107,7 @@
   #barra button{margin:0;width:40px;height:40px;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none}
   #barra button:disabled{opacity:.4}
   body:has(#pregunta:focus) nav{display:none}
+  body:has(#pregunta:focus) .app{padding-bottom:10px}   /* con el teclado abierto no queda espacio vacío debajo de la barra */
   .puntos span{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--suave);margin-right:4px;animation:punto 1.2s infinite}
   .puntos span:nth-child(2){animation-delay:.2s}.puntos span:nth-child(3){animation-delay:.4s}
   @keyframes punto{0%,80%,100%{opacity:.25}40%{opacity:1}}
