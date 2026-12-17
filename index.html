@@ -226,14 +226,17 @@ function fechaTexto(t) { const m = String(t || '').match(/(\d{4})-(\d{2})-(\d{2}
 // Compras en dólares: se estiman en pesos con el dólar de HOY (el valor real depende del día en que pagues).
 const usdAPesos = x => { const u = parseFloat(String(x['Monto (USD)'] || '').replace(',', '.')); const t = Number(DATOS && DATOS.trm) || 0;
   return u && t ? Math.round(u * t) : numero(x['Monto (COP)']); };
-const prepararMovs = ms => ms.map(x => ({ ...x, monto: x['Monto (USD)'] ? usdAPesos(x) : numero(x['Monto (COP)']), fecha: new Date(String(x['Fecha y hora']).replace(' ', 'T')) })).sort((p, q) => q.fecha - p.fecha);
+// "2026-12-17 8:09" o "2026-12-17 08:09" -> fecha (la hoja a veces escribe la hora sin el 0 inicial)
+const fechaHora = t => { const m = String(t || '').match(/(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2}):(\d{2}))?/);
+  return m ? new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0)) : new Date(NaN); };
+const prepararMovs = ms => ms.map(x => ({ ...x, monto: x['Monto (USD)'] ? usdAPesos(x) : numero(x['Monto (COP)']), fecha: fechaHora(x['Fecha y hora']) })).sort((p, q) => q.fecha - p.fecha);
 const cuenta = x => !x['Cruzado con'] && x.Tipo !== 'Transferencia propia' && x.Tipo !== 'Pago';   // pagos de tarjeta no son gasto   // cruzados y transferencias propias no cuentan
 const usadoDesdeCorte = (t, movs, hoy) => { const c = ultimoCorte(t, hoy); return movs.filter(x => x.Tarjeta === t.Tarjeta && x.Tipo === 'Compra' && cuenta(x) && x.fecha > c).reduce((s, x) => s + x.monto, 0); };
 // Cupo disponible real: el último dato del banco (columna "Cupo disponible") menos lo comprado después de esa fecha.
 // Si no hay dato, devuelve null y la app dice "sin dato" en vez de inventar.
 function disponible(t, movs) {
   if (String(t['Cupo disponible (COP)'] || '').trim() === '') return null;
-  const desde = new Date(String(t['Cupo disponible al'] || '2000-01-01').replace(' ', 'T'));
+  const desde = fechaHora(t['Cupo disponible al'] || '2000-01-01');
   const despues = movs.filter(x => x.Tarjeta === t.Tarjeta && x.Tipo === 'Compra' && cuenta(x) && x.fecha > desde).reduce((s, x) => s + x.monto, 0);
   return numero(t['Cupo disponible (COP)']) - despues;
 }
