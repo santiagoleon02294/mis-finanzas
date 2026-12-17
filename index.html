@@ -270,10 +270,13 @@ async function cargar() {
     const r = await fetch(MOTOR + '?clave=' + encodeURIComponent(clave));
     const datos = await r.json();
     if (!datos.ok && datos.error === 'clave') { borrarClave(); try { localStorage.removeItem('datos'); } catch (e) {} return pedirClave('Esa clave no es. Intenta otra vez.'); }
-    if (!datos.ok) { if (!DATOS) app.innerHTML = `<div class="centro suave">El motor respondió con un error (${esc(datos.error || '')}).<br>Tu clave sigue guardada.</div>`; return; }
-    DATOS = datos; try { localStorage.setItem('datos', JSON.stringify(datos)); } catch (e) {}
+    if (!datos.ok) { if (DATOS) alertaSuave('El motor respondió con un error; ves los datos guardados.'); if (!DATOS) app.innerHTML = `<div class="centro suave">El motor respondió con un error (${esc(datos.error || '')}).<br>Tu clave sigue guardada.</div>`; return; }
+    datos.traidoEl = Date.now(); DATOS = datos; try { localStorage.setItem('datos', JSON.stringify(datos)); } catch (e) {}
     if (VISTA !== 'preguntame') mostrar(VISTA);           // en Pregúntame no se repinta, para no borrar lo que escribes
-  } catch (e) { if (!DATOS) app.innerHTML = `<div class="centro suave">No pude hablar con la cocina.<br>Revisa tu internet y vuelve a abrir.</div>`; }
+  } catch (e) {
+    if (!DATOS) app.innerHTML = `<div class="centro suave">No pude hablar con la cocina.<br>Revisa tu internet y vuelve a abrir.</div>`;
+    else alertaSuave('No pude actualizar. Estás viendo los datos ' + (DATOS.traidoEl ? 'de las ' + new Date(DATOS.traidoEl).toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit' }) : 'guardados') + '. Toca ↻ para reintentar.');
+  }
   finally { cargando(false); }
 }
 function cargando(si) { let b = document.getElementById('cargando');
