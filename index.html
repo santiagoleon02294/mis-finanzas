@@ -392,7 +392,8 @@ function pintarInicio({ movimientos = [], tarjetas = [], recordatorios = [] }) {
 
     <section class="entra"><div class="rotulo"><span>Movimientos</span></div>
       <div class="vidrio panel">${lista || '<div class="suave" style="padding:14px 0">Aún no hay movimientos.</div>'}</div>
-    </section>`;
+    </section>
+    <div class="suave" style="text-align:center;font-size:11px;margin-top:22px;opacity:.6">Motor: ${esc(DATOS.version || 'versión vieja')}${DATOS.traidoEl ? ' · actualizado ' + new Date(DATOS.traidoEl).toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit' }) : ''}</div>`;
 }
 
 // ---------- 3b. Tarjetas ----------
