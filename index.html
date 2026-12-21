@@ -237,7 +237,9 @@ const usadoDesdeCorte = (t, movs, hoy) => { const c = ultimoCorte(t, hoy); retur
 function disponible(t, movs) {
   if (String(t['Cupo disponible (COP)'] || '').trim() === '') return null;
   const desde = fechaHora(t['Cupo disponible al'] || '2000-01-01');
-  const despues = movs.filter(x => x.Tarjeta === t.Tarjeta && x.Tipo === 'Compra' && cuenta(x) && x.fecha > desde).reduce((s, x) => s + x.monto, 0);
+  // compras después del dato del banco restan; devoluciones sueltas (de compras anteriores) devuelven cupo
+  const despues = movs.filter(x => x.Tarjeta === t.Tarjeta && cuenta(x) && x.fecha > desde && (x.Tipo === 'Compra' || x.Tipo === 'Devolución'))
+    .reduce((s, x) => s + (x.Tipo === 'Devolución' ? -x.monto : x.monto), 0);
   return numero(t['Cupo disponible (COP)']) - despues;
 }
 
