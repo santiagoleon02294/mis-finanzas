@@ -234,13 +234,18 @@ const cuenta = x => !x['Cruzado con'] && x.Tipo !== 'Transferencia propia' && x.
 const usadoDesdeCorte = (t, movs, hoy) => { const c = ultimoCorte(t, hoy); return movs.filter(x => x.Tarjeta === t.Tarjeta && x.Tipo === 'Compra' && cuenta(x) && x.fecha > c).reduce((s, x) => s + x.monto, 0); };
 // Cupo disponible real: el último dato del banco (columna "Cupo disponible") menos lo comprado después de esa fecha.
 // Si no hay dato, devuelve null y la app dice "sin dato" en vez de inventar.
+// "Pago a NU Compania de Financiamiento" -> Nu, "Pago a Banco de Bogota" -> Visa Banco de Bogotá, etc.
+function tarjetaDelPago(c) { c = String(c || '').toUpperCase();
+  if (/\bNU\b/.test(c)) return 'Nu'; if (/BOGOT/.test(c)) return 'Visa Banco de Bogotá'; if (/RAPPI|DAVIVIENDA/.test(c)) return 'RappiCard'; return ''; }
 function disponible(t, movs) {
   if (String(t['Cupo disponible (COP)'] || '').trim() === '') return null;
   const desde = fechaHora(t['Cupo disponible al'] || '2000-01-01');
   // compras después del dato del banco restan; devoluciones sueltas (de compras anteriores) devuelven cupo
   const despues = movs.filter(x => x.Tarjeta === t.Tarjeta && cuenta(x) && x.fecha > desde && (x.Tipo === 'Compra' || x.Tipo === 'Devolución'))
     .reduce((s, x) => s + (x.Tipo === 'Devolución' ? -x.monto : x.monto), 0);
-  return numero(t['Cupo disponible (COP)']) - despues;
+  // pagos a la tarjeta hechos después del dato del banco: liberan cupo
+  const pagado = movs.filter(x => x.Tipo === 'Pago' && x.fecha > desde && tarjetaDelPago(x.Comercio) === t.Tarjeta).reduce((s, x) => s + x.monto, 0);
+  return Math.min(numero(t['Cupo (COP)']) || Infinity, numero(t['Cupo disponible (COP)']) - despues + pagado);
 }
 
 // ---------- 1. La clave ----------
