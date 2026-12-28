@@ -3,30 +3,30 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#050913">
+<meta name="theme-color" content="#121826">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Tally">
 <title>Tally</title>
-<link rel="apple-touch-icon" href="icon.png?v=2">
-<link rel="icon" type="image/png" href="icon.png?v=2">
+<link rel="apple-touch-icon" href="icon.png?v=3">
+<link rel="icon" type="image/png" href="icon.png?v=3">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800&display=swap">
 <style>
   /* =========== Estilo: luces azules + vidrio (modelo 6) con la limpieza del modelo 1 =========== */
   :root{
-    --fondo:#050913; --vidrio:rgba(255,255,255,.055); --borde:rgba(255,255,255,.09); --linea:rgba(255,255,255,.07);
-    --texto:#f3f6fb; --suave:rgba(235,242,255,.55); --azul:#3b8cff; --celeste:#7dd3fc; --verde:#34d399; --ambar:#fbbf24;
+    --fondo:#0B0F19; --vidrio:linear-gradient(160deg,rgba(255,181,71,.075),rgba(255,255,255,.025)); --borde:rgba(255,190,110,.16); --linea:rgba(255,255,255,.07);
+    --texto:#F4F1EA; --suave:rgba(226,224,232,.58); --azul:#FF9A3D; --celeste:#FFB547; --verde:#4ADE9B; --ambar:#FF7A59;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{background:var(--fondo)}
+  html,body{background:linear-gradient(180deg,#121826 0%,#0B0F19 55%,#080A11 100%) fixed,var(--fondo)}
   body{margin:0;color:var(--texto);font-family:Manrope,system-ui,sans-serif;-webkit-font-smoothing:antialiased;min-height:100vh;overflow-x:hidden}
   /* Luces con degradado (sin filtro blur: en el iPhone el blur grande hace lenta la app) */
   .luz{position:fixed;border-radius:50%;pointer-events:none;z-index:0}
-  .luz.a{width:760px;height:760px;background:radial-gradient(closest-side,rgba(29,78,216,.62),rgba(29,78,216,.25) 45%,transparent);left:-320px;top:-330px}
-  .luz.b{width:600px;height:600px;background:radial-gradient(closest-side,rgba(8,145,178,.36),rgba(8,145,178,.12) 45%,transparent);right:-310px;top:calc(42vh - 140px)}
+  .luz.a{width:760px;height:760px;background:radial-gradient(closest-side,rgba(255,160,60,.34),rgba(255,160,60,.12) 45%,transparent);right:-340px;top:-360px}
+  .luz.b{width:600px;height:600px;background:radial-gradient(closest-side,rgba(70,110,255,.30),rgba(70,110,255,.10) 45%,transparent);left:-330px;top:calc(30vh - 140px)}
   .app{position:relative;z-index:1;max-width:480px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 22px) 20px 130px}
-  .vidrio{background:var(--vidrio);border:1px solid var(--borde);border-radius:24px}
+  .vidrio{background:var(--vidrio);border:1px solid var(--borde);border-radius:24px;box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
   .fila{display:flex;align-items:center;justify-content:space-between;gap:12px}
   .suave{color:var(--suave)}
   .rotulo{font-size:12px;letter-spacing:.8px;color:var(--suave);text-transform:uppercase;font-weight:600}
@@ -35,7 +35,7 @@
   @keyframes entra{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
   section{margin-top:30px}
   section > .rotulo{margin:0 4px 12px;display:flex;justify-content:space-between}
-  .total{font-size:58px;font-weight:300;letter-spacing:-2.5px;line-height:1;margin-top:10px}
+  .total{font-size:48px;font-weight:700;letter-spacing:-1.8px;line-height:1;margin-top:10px;text-shadow:0 0 30px rgba(255,170,70,.28)}
   .total span{color:var(--suave)}
   .flujo{display:flex;gap:18px;margin-top:12px;font-size:14px}
   .grafica{margin-top:22px;display:block}
@@ -47,7 +47,7 @@
   .carrusel{display:flex;gap:10px;overflow-x:auto;margin:0 -20px;padding:0 20px 2px;scrollbar-width:none}
   .carrusel::-webkit-scrollbar{display:none}
   .pago{flex:0 0 140px;padding:14px 16px;border-radius:20px}
-  .pago b{font-size:30px;font-weight:300;letter-spacing:-1px}
+  .pago b{font-size:30px;font-weight:600;letter-spacing:-1px}
   .cat{padding:12px 0;border-top:1px solid var(--linea)}
   .cat:first-child{border-top:0}
   .riel{height:4px;border-radius:2px;background:rgba(255,255,255,.08);margin-top:8px;overflow:hidden}
@@ -55,7 +55,7 @@
   .panel{padding:4px 16px}
   .mov{display:flex;align-items:center;gap:14px;padding:13px 0;border-top:1px solid var(--linea)}
   .panel > .mov:first-child,.dia + .mov{border-top:0}
-  .ic{width:38px;height:38px;border-radius:12px;background:rgba(59,140,255,.12);color:var(--celeste);display:flex;align-items:center;justify-content:center;flex:none}
+  .ic{width:38px;height:38px;border-radius:12px;background:rgba(255,181,71,.12);color:var(--celeste);display:flex;align-items:center;justify-content:center;flex:none}
   .dia{font-size:11px;letter-spacing:.8px;color:var(--suave);text-transform:uppercase;font-weight:600;padding:14px 0 4px}
   .tachado{opacity:.38}.tachado .nom{text-decoration:line-through}
   .mas{color:var(--verde)}
@@ -63,28 +63,28 @@
   .plastico .chip{position:absolute;border-radius:5px;background:linear-gradient(135deg,#ece0b8,#b49a5e)}
   .tar{padding:16px;margin-top:16px}
   .datos{display:grid;grid-template-columns:1fr 1fr;gap:1px;margin-top:16px;background:var(--linea);border-radius:16px;overflow:hidden}
-  .datos div{background:rgba(10,16,32,.6);padding:12px 14px}
+  .datos div{background:rgba(14,17,26,.7);padding:12px 14px}
   .datos div div{background:none;padding:0}
   .ben{display:flex;gap:12px;padding:11px 0;border-top:1px solid var(--linea);font-size:14px}
   .tipo{font-size:11px;font-weight:700;color:var(--celeste);min-width:72px;padding-top:2px}
   .gris{opacity:.5}
   nav{position:fixed;z-index:5;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 14px);
-      width:min(420px,calc(100% - 40px));height:62px;border-radius:31px;background:rgba(10,15,30,.72);border:1px solid var(--borde);
+      width:min(420px,calc(100% - 40px));height:62px;border-radius:31px;background:rgba(18,22,34,.82);border:1px solid var(--borde);
       -webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);display:flex;align-items:center;justify-content:space-around;padding:0 8px}
   nav span{touch-action:manipulation;display:flex;align-items:center;gap:7px;color:var(--suave);font-size:13px;font-weight:600;padding:10px 14px;border-radius:22px;cursor:pointer}
   nav span em{font-style:normal;display:none}
-  nav span.activa{color:var(--celeste);background:rgba(125,211,252,.12)}
+  nav span.activa{color:var(--celeste);background:rgba(255,181,71,.13)}
   nav span.activa em{display:inline}
   nav svg{width:20px;height:20px}
   input,button{font:inherit}
   input{width:100%;padding:15px;border-radius:16px;border:1px solid var(--borde);background:var(--vidrio);color:var(--texto);margin-top:20px}
-  button{width:100%;padding:15px;border:0;border-radius:16px;background:var(--azul);color:#fff;font-weight:700;margin-top:10px}
+  button{width:100%;padding:15px;border:0;border-radius:16px;background:var(--azul);color:#1A1208;font-weight:700;margin-top:10px}
   .hoja-fondo{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:20;display:flex;align-items:flex-end;justify-content:center;animation:entra .2s ease both}
-  .hoja{width:min(480px,100%);background:#0d1426;border:1px solid var(--borde);border-bottom:0;border-radius:26px 26px 0 0;padding:18px 18px calc(env(safe-area-inset-bottom) + 18px)}
+  .hoja{width:min(480px,100%);background:#141A28;border:1px solid var(--borde);border-bottom:0;border-radius:26px 26px 0 0;padding:18px 18px calc(env(safe-area-inset-bottom) + 18px)}
   .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
   .chips span{padding:9px 14px;border-radius:18px;background:var(--vidrio);border:1px solid var(--borde);font-size:14px;cursor:pointer}
-  .chips span.sel{background:rgba(59,140,255,.25);border-color:var(--azul);color:#fff}
-  .tope{position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:rgba(5,9,19,.82);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);z-index:8}
+  .chips span.sel{background:rgba(255,154,61,.25);border-color:var(--azul);color:#fff}
+  .tope{position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:rgba(14,18,30,.85);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);z-index:8}
   .centro{text-align:center;padding-top:30vh}
   /* Tarjetas desplegables */
   details.tar{padding:0;overflow:hidden}
@@ -101,7 +101,7 @@
   #barra{margin-top:12px}
   .cargando{position:fixed;top:env(safe-area-inset-top);left:0;height:2px;width:40%;background:linear-gradient(90deg,transparent,var(--celeste),transparent);z-index:9;animation:barrido 1.1s linear infinite}
   @keyframes barrido{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
-  #barra .caja{padding:5px 5px 5px 16px;display:flex;align-items:center;gap:8px;border-radius:24px;background:rgba(14,20,38,.92);border:1px solid var(--borde)}
+  #barra .caja{padding:5px 5px 5px 16px;display:flex;align-items:center;gap:8px;border-radius:24px;background:rgba(20,24,36,.94);border:1px solid var(--borde)}
   #barra input{margin:0;padding:11px 0;border:0;background:transparent;font-size:16px;outline:none;border-radius:0;-webkit-appearance:none}
   #barra input::placeholder{color:var(--suave)}
   #barra button{margin:0;width:40px;height:40px;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none}
@@ -132,6 +132,8 @@
 // =====================================================================
 const MOTOR = 'https://script.google.com/macros/s/AKfycbymH-V8gf2EulrKD4R_8UQRQIt_uMPcpSW9__S1FiV0GU33QR1njN7fqStaZ8F7v3mRog/exec';
 const app = document.getElementById('app');
+const LOGO = '<svg width="34" height="34" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="32" fill="#F4F1EA"/><path d="M28 14 V42 C28 49 33 51.5 40 50" fill="none" stroke="#121826" stroke-width="6.5" stroke-linecap="round"/><path d="M18 24 H42" stroke="#FF9A3D" stroke-width="6.5" stroke-linecap="round"/></svg>';
+
 let DATOS = null, VISTA = 'inicio';
 const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const DIAS = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
@@ -259,7 +261,7 @@ function leerClave() {
 function borrarClave() { try { localStorage.removeItem('clave'); } catch (e) {} document.cookie = 'clave=;max-age=0;path=/'; }
 function pedirClave(error) {
   app.innerHTML = `<div class="centro entra" style="padding-top:24vh">
-      <div style="font-size:34px;font-weight:300;letter-spacing:-1px">Tally</div>
+      <div style="display:flex;justify-content:center;transform:scale(1.8);margin-bottom:22px">${LOGO}</div><div style="font-size:30px;font-weight:700;letter-spacing:-1px">tally</div>
       <div class="suave" style="margin-top:8px">Escribe tu clave una sola vez.<br>Se guarda solo en este celular.</div>
       ${error ? `<div style="color:var(--ambar);margin-top:12px">${error}</div>` : ''}
       <input id="clave" type="password" placeholder="Tu clave" autocomplete="current-password">
@@ -311,11 +313,11 @@ function grafica(acumulado, totalDias, hoyDia, ritmo) {
   const linea = pts.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' L');
   const [ux, uy] = pts[pts.length - 1] || [0, H - 4];
   return `<svg class="grafica" width="100%" height="80" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
-    <defs><linearGradient id="rel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b8cff" stop-opacity=".35"/><stop offset="1" stop-color="#3b8cff" stop-opacity="0"/></linearGradient></defs>
+    <defs><linearGradient id="rel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF9A3D" stop-opacity=".38"/><stop offset="1" stop-color="#FF9A3D" stop-opacity="0"/></linearGradient></defs>
     ${ritmo ? `<path d="M0 ${H - 4} L${W} ${y(ritmo)}" stroke="rgba(255,255,255,.25)" stroke-dasharray="3 4" fill="none" vector-effect="non-scaling-stroke"/>` : ''}
     <path d="M0 ${H} L${linea} L${ux} ${H} Z" fill="url(#rel)"/>
-    <path d="M${linea}" fill="none" stroke="#3b8cff" stroke-width="2.2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
-    <circle cx="${ux}" cy="${uy}" r="3.5" fill="#7dd3fc"/></svg>`;
+    <path d="M${linea}" fill="none" stroke="#FFB547" stroke-width="2.2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    <circle cx="${ux}" cy="${uy}" r="3.5" fill="#FFE2B0"/></svg>`;
 }
 
 // ---------- 3a. Inicio ----------
@@ -364,10 +366,11 @@ function pintarInicio({ movimientos = [], tarjetas = [], recordatorios = [] }) {
   });
 
   app.innerHTML = `
-    <div class="fila entra"><div class="suave" style="font-size:14px">${MESES[m].replace(/^./, c => c.toUpperCase())} ${a}</div>
-      <div class="suave" onclick="cargar()" style="cursor:pointer;padding:4px">${ic('actualizar', 20)}</div></div>
+    <div class="fila entra"><div style="display:flex;align-items:center;gap:10px">${LOGO}<span style="font-size:22px;font-weight:700;letter-spacing:-.5px">tally</span></div>
+      <div style="display:flex;align-items:center;gap:6px"><span class="suave" style="font-size:13px">${MESES[m].replace(/^./, c => c.toUpperCase())} ${a}</span>
+      <span class="suave" onclick="cargar()" style="cursor:pointer;padding:4px;display:flex">${ic('actualizar', 19)}</span></div></div>
 
-    <div class="entra" style="margin-top:28px">
+    <div class="vidrio entra" style="margin-top:22px;padding:20px 20px 16px;border-radius:26px;box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 20px 40px rgba(0,0,0,.35)">
       <div class="rotulo">Gastado este mes</div>
       <div class="total num">${miles}<span>${resto}</span></div>
       <div class="flujo"><span style="color:var(--verde)">↓ ${plata(entro)} entró</span><span class="suave">↑ ${plata(salio)} salió</span></div>
@@ -410,7 +413,7 @@ function pintarTarjetas({ movimientos = [], tarjetas = [], beneficios = [] }) {
   const vigencia = (b, hoy) => { const f = fechaTexto(b['Vigente hasta']); if (!f) return ''; const d = diasEntre(hoy, f);
     return d < 0 ? ' · ya venció' : d <= 31 ? ` · <span style="color:var(--ambar)">vence en ${d} días (${corto(f)})</span>` : ` · hasta ${corto(f)} ${f.getFullYear()}`; };
   const ancho = Math.min(320, Math.min(window.innerWidth, 480) - 74);
-  app.innerHTML = `<div class="entra"><div style="font-size:34px;font-weight:300;letter-spacing:-1px">Tarjetas</div>
+  app.innerHTML = `<div class="entra"><div style="font-size:32px;font-weight:700;letter-spacing:-1px">Tarjetas</div>
     <div class="suave" style="font-size:13px;margin-top:6px">Toca una tarjeta para ver el detalle.</div></div>` +
   tarjetas.filter(t => t.Tarjeta).map(t => {
     const cupo = numero(t['Cupo (COP)']) || 1, disp = disponible(t, movs), usado = disp === null ? 0 : cupo - disp, pago = proximoPago(t, hoy), corte = String(t['Día de corte']).trim();
@@ -421,13 +424,13 @@ function pintarTarjetas({ movimientos = [], tarjetas = [], beneficios = [] }) {
         ${plastico(t, 84)}
         <div style="flex:1;min-width:0">
           <div style="font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(t.Tarjeta)}</div>
-          <div class="num" style="font-size:19px;font-weight:300;letter-spacing:-.5px;margin-top:1px">${disp === null ? '<span class="suave" style="font-size:13px">Sin dato</span>' : plata(disp)}</div>
+          <div class="num" style="font-size:19px;font-weight:600;letter-spacing:-.5px;margin-top:1px">${disp === null ? '<span class="suave" style="font-size:13px">Sin dato</span>' : plata(disp)}</div>
           <div class="suave" style="font-size:11px;margin-top:1px">Próximo pago ${corto(pago)} · <span style="${dp <= 5 ? 'color:var(--ambar)' : ''}">${dp} días</span></div>
         </div>
         <svg class="flecha" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
       </summary>
       <div class="cuerpo">
-      <div class="fila" style="margin-top:2px"><div><div class="suave" style="font-size:12px">Disponible</div><div class="num" style="font-size:26px;font-weight:300;letter-spacing:-1px">${disp === null ? '<span class="suave" style="font-size:18px">Sin dato todavía</span>' : plata(disp)}</div></div>
+      <div class="fila" style="margin-top:2px"><div><div class="suave" style="font-size:12px">Disponible</div><div class="num" style="font-size:26px;font-weight:600;letter-spacing:-1px">${disp === null ? '<span class="suave" style="font-size:18px">Sin dato todavía</span>' : plata(disp)}</div></div>
         <div style="text-align:right"><div class="suave" style="font-size:12px">Cupo total</div><div class="num">${plata(cupo)}</div></div></div>
       ${disp === null ? '' : `<div class="riel" style="height:5px;margin-top:10px"><div style="width:${Math.max(1, Math.min(100, usado / cupo * 100))}%"></div></div>
       <div class="suave" style="font-size:11px;margin-top:6px">Dato del banco del ${fechaTexto(t['Cupo disponible al']) ? corto(fechaTexto(t['Cupo disponible al'])) : esc(t['Cupo disponible al'])}, menos lo que has comprado después.</div>`}
@@ -463,7 +466,7 @@ const CHAT = []; let ESPERANDO = false;
 const bonito = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/^\s*[*-]\s+/gm, '• ').replace(/\*(\S[^*]*?)\*/g, '$1').replace(/^#+\s*/gm, '');   // la conversación vive solo mientras la app está abierta
 function pintarPreguntame() {
   const sugerencias = ['Voy a comprar unos tenis de $300.000, ¿con cuál tarjeta?', '¿Cuánto llevo en domicilios este mes?', '¿Qué tarjeta me sirve para una compra internacional?', '¿Cuánto debo pagar este mes y cuándo?'];
-  app.innerHTML = `<div class="entra"><div style="font-size:34px;font-weight:300;letter-spacing:-1px">Pregúntame</div>
+  app.innerHTML = `<div class="entra"><div style="font-size:32px;font-weight:700;letter-spacing:-1px">Pregúntame</div>
     <div class="suave" style="font-size:13px;margin-top:6px">Tu asesor, con un resumen de tus datos reales.</div></div>
     <div id="chat" style="margin-top:18px;min-height:calc(100dvh - env(safe-area-inset-top) - 330px)"></div>
     <div id="barra"><div class="caja">
