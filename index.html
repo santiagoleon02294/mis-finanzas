@@ -51,7 +51,8 @@
   .cat{padding:12px 0;border-top:1px solid var(--linea)}
   .cat:first-child{border-top:0}
   .riel{height:4px;border-radius:2px;background:rgba(255,255,255,.08);margin-top:8px;overflow:hidden}
-  .riel div{height:100%;border-radius:2px;background:linear-gradient(90deg,var(--azul),var(--celeste))}
+  .riel div{height:100%;border-radius:2px;background:linear-gradient(90deg,var(--azul),var(--celeste));transform-origin:left;animation:crece .9s cubic-bezier(.3,0,.2,1) .3s both}
+  @keyframes crece{from{transform:scaleX(0)}}
   .panel{padding:4px 16px}
   .mov{display:flex;align-items:center;gap:14px;padding:13px 0;border-top:1px solid var(--linea)}
   .panel > .mov:first-child,.dia + .mov{border-top:0}
@@ -108,6 +109,17 @@
   #barra button:disabled{opacity:.4}
   body:has(#pregunta:focus) nav{display:none}
   body:has(#pregunta:focus) .app{padding-bottom:10px}   /* con el teclado abierto no queda espacio vacío debajo de la barra */
+  /* ---------- Animaciones ---------- */
+  .app > .entra:nth-child(2){animation-delay:.06s}.app > .entra:nth-child(3){animation-delay:.12s}.app > .entra:nth-child(4){animation-delay:.18s}
+  .app > .entra:nth-child(5){animation-delay:.24s}.app > .entra:nth-child(6){animation-delay:.3s}.app > .entra:nth-child(7){animation-delay:.36s}.app > .entra:nth-child(n+8){animation-delay:.42s}
+  .vidrio,.mov,nav span,button,.chips span,.pago{transition:transform .16s ease,background-color .2s}
+  .mov:active,.pago:active,nav span:active,button:active,.chips span:active,details.tar > summary:active{transform:scale(.97)}
+  nav span.activa svg{animation:salta .35s ease}
+  @keyframes salta{40%{transform:translateY(-3px) scale(1.12)}}
+  details[open] > .cuerpo{animation:entra .3s ease both}
+  .girando{animation:gira .8s linear infinite}
+  @keyframes gira{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none !important;transition:none !important}}
   .puntos span{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--suave);margin-right:4px;animation:punto 1.2s infinite}
   .puntos span:nth-child(2){animation-delay:.2s}.puntos span:nth-child(3){animation-delay:.4s}
   @keyframes punto{0%,80%,100%{opacity:.25}40%{opacity:1}}
@@ -132,6 +144,34 @@
 // =====================================================================
 const MOTOR = 'https://script.google.com/macros/s/AKfycbymH-V8gf2EulrKD4R_8UQRQIt_uMPcpSW9__S1FiV0GU33QR1njN7fqStaZ8F7v3mRog/exec';
 const app = document.getElementById('app');
+// ---------- Sonidos suaves (se generan aquí mismo, sin archivos). Se apagan con el parlante de Inicio. ----------
+const SONIDO = (() => {
+  let ctx = null, on = localStorage.getItem('sonido') !== 'no';
+  const abrir = () => { if (!ctx) { const C = window.AudioContext || window.webkitAudioContext; if (C) ctx = new C(); } if (ctx && ctx.state === 'suspended') ctx.resume(); };
+  document.addEventListener('touchend', abrir, { passive: true }); document.addEventListener('click', abrir);   // el iPhone solo deja sonar después de un toque
+  const nota = (f, t0, dur, vol, tipo = 'sine', f2) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = tipo;
+    o.frequency.setValueAtTime(f, ctx.currentTime + t0); if (f2) o.frequency.exponentialRampToValueAtTime(f2, ctx.currentTime + t0 + dur);
+    g.gain.setValueAtTime(0.0001, ctx.currentTime + t0); g.gain.exponentialRampToValueAtTime(vol, ctx.currentTime + t0 + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + t0 + dur);
+    o.connect(g).connect(ctx.destination); o.start(ctx.currentTime + t0); o.stop(ctx.currentTime + t0 + dur + 0.02); };
+  const tocar = fn => { if (!on) return; try { abrir(); if (ctx) fn(); } catch (e) {} };
+  return {
+    get on() { return on; }, cambiar() { on = !on; localStorage.setItem('sonido', on ? 'si' : 'no'); if (on) tocar(() => nota(880, 0, .12, .05)); },
+    tic: () => tocar(() => nota(1200, 0, .045, .035, 'triangle')),
+    pop: () => tocar(() => { nota(620, 0, .1, .06, 'sine', 980); }),
+    envio: () => tocar(() => nota(420, 0, .16, .045, 'sine', 900)),
+    listo: () => tocar(() => { nota(880, 0, .14, .045); nota(1320, .08, .2, .04); }),
+  };
+})();
+function iconoSonido() { return `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/>${SONIDO.on ? '<path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>' : '<path d="M17 9l5 6M22 9l-5 6"/>'}</svg>`; }
+// El total sube contando la primera vez que se abre Inicio
+let YA_CONTO = false;
+function contar(el, hasta) {
+  if (!el || YA_CONTO || matchMedia('(prefers-reduced-motion: reduce)').matches) { YA_CONTO = true; return; }
+  YA_CONTO = true; const t0 = performance.now(), dur = 900;
+  const paso = ahora => { const k = Math.min(1, (ahora - t0) / dur), v = hasta * (1 - Math.pow(1 - k, 3)), t = plata(v), c = t.lastIndexOf('.');
+    el.innerHTML = (c > 0 ? t.slice(0, c) + '<span>' + t.slice(c) + '</span>' : t); if (k < 1) requestAnimationFrame(paso); };
+  requestAnimationFrame(paso);
+}
 const LOGO = '<svg width="34" height="34" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="32" fill="#F4F1EA"/><path d="M28 14 V42 C28 49 33 51.5 40 50" fill="none" stroke="#121826" stroke-width="6.5" stroke-linecap="round"/><path d="M18 24 H42" stroke="#FF9A3D" stroke-width="6.5" stroke-linecap="round"/></svg>';
 
 let DATOS = null, VISTA = 'inicio';
@@ -270,7 +310,7 @@ function pedirClave(error) {
 }
 
 // ---------- 2. Pedir los datos a la cocina ----------
-async function cargar() {
+async function cargar(manual) {
   const clave = leerClave();
   if (!clave) return pedirClave();
   // 1) Abre al instante con lo último que se vio (guardado solo en este celular).
@@ -284,6 +324,7 @@ async function cargar() {
     if (!datos.ok && datos.error === 'clave') { borrarClave(); try { localStorage.removeItem('datos'); } catch (e) {} return pedirClave('Esa clave no es. Intenta otra vez.'); }
     if (!datos.ok) { if (DATOS) alertaSuave('El motor respondió con un error; ves los datos guardados.'); if (!DATOS) app.innerHTML = `<div class="centro suave">El motor respondió con un error (${esc(datos.error || '')}).<br>Tu clave sigue guardada.</div>`; return; }
     datos.traidoEl = Date.now(); DATOS = datos; try { localStorage.setItem('datos', JSON.stringify(datos)); } catch (e) {}
+    if (manual) SONIDO.listo();
     if (VISTA !== 'preguntame') mostrar(VISTA);           // en Pregúntame no se repinta, para no borrar lo que escribes
   } catch (e) {
     if (!DATOS) app.innerHTML = `<div class="centro suave">No pude hablar con la cocina.<br>Revisa tu internet y vuelve a abrir.</div>`;
@@ -303,9 +344,10 @@ function mostrar(v) {
   if (!DATOS) return;
   ({ inicio: pintarInicio, tarjetas: pintarTarjetas, preguntame: pintarPreguntame })[v](DATOS);
 }
-document.querySelectorAll('#nav span').forEach(s => s.onclick = () => mostrar(s.dataset.v));
+document.querySelectorAll('#nav span').forEach(s => s.onclick = () => { if (s.dataset.v !== VISTA) SONIDO.tic(); mostrar(s.dataset.v); });
 
 // Gráfica: gasto acumulado del mes (línea azul) contra lo que gastaste el mes pasado (punteada)
+let ANIMAR_GRAF = true;
 function grafica(acumulado, totalDias, hoyDia, ritmo) {
   const W = 340, H = 80, max = Math.max(acumulado[hoyDia - 1] || 1, ritmo, 1) * 1.08;
   const x = i => i / (totalDias - 1) * W, y = v => H - 4 - v / max * (H - 8);
@@ -315,9 +357,10 @@ function grafica(acumulado, totalDias, hoyDia, ritmo) {
   return `<svg class="grafica" width="100%" height="80" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
     <defs><linearGradient id="rel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF9A3D" stop-opacity=".38"/><stop offset="1" stop-color="#FF9A3D" stop-opacity="0"/></linearGradient></defs>
     ${ritmo ? `<path d="M0 ${H - 4} L${W} ${y(ritmo)}" stroke="rgba(255,255,255,.25)" stroke-dasharray="3 4" fill="none" vector-effect="non-scaling-stroke"/>` : ''}
-    <path d="M0 ${H} L${linea} L${ux} ${H} Z" fill="url(#rel)"/>
-    <path d="M${linea}" fill="none" stroke="#FFB547" stroke-width="2.2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
-    <circle cx="${ux}" cy="${uy}" r="3.5" fill="#FFE2B0"/></svg>`;
+    <clipPath id="revela"><rect x="0" y="-5" width="${ANIMAR_GRAF ? 0 : W + 10}" height="${H + 10}">${ANIMAR_GRAF ? `<animate attributeName="width" from="0" to="${W + 10}" dur="1s" fill="freeze" calcMode="spline" keySplines="0.3 0 0.2 1" keyTimes="0;1"/>` : ''}</rect></clipPath>
+    <g clip-path="url(#revela)"><path d="M0 ${H} L${linea} L${ux} ${H} Z" fill="url(#rel)"/>
+    <path d="M${linea}" fill="none" stroke="#FFB547" stroke-width="2.2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></g>
+    <circle cx="${ux}" cy="${uy}" r="3.5" fill="#FFE2B0">${ANIMAR_GRAF ? '<animate attributeName="r" values="0;0;5;3.5" keyTimes="0;.75;.9;1" dur="1.2s"/>' : ''}</circle></svg>`;
 }
 
 // ---------- 3a. Inicio ----------
@@ -368,11 +411,12 @@ function pintarInicio({ movimientos = [], tarjetas = [], recordatorios = [] }) {
   app.innerHTML = `
     <div class="fila entra"><div style="display:flex;align-items:center;gap:10px">${LOGO}<span style="font-size:22px;font-weight:700;letter-spacing:-.5px">tally</span></div>
       <div style="display:flex;align-items:center;gap:6px"><span class="suave" style="font-size:13px">${MESES[m].replace(/^./, c => c.toUpperCase())} ${a}</span>
-      <span class="suave" onclick="cargar()" style="cursor:pointer;padding:4px;display:flex">${ic('actualizar', 19)}</span></div></div>
+      <span class="suave" id="parlante" onclick="SONIDO.cambiar();this.innerHTML=iconoSonido()" aria-label="Sonido" style="cursor:pointer;padding:4px;display:flex">${iconoSonido()}</span>
+      <span class="suave" id="refrescar" onclick="this.firstElementChild.classList.add('girando');cargar(true)" style="cursor:pointer;padding:4px;display:flex">${ic('actualizar', 19)}</span></div></div>
 
     <div class="vidrio entra" style="margin-top:22px;padding:20px 20px 16px;border-radius:26px;box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 20px 40px rgba(0,0,0,.35)">
       <div class="rotulo">Gastado este mes</div>
-      <div class="total num">${miles}<span>${resto}</span></div>
+      <div class="total num" id="total">${miles}<span>${resto}</span></div>
       <div class="flujo"><span style="color:var(--verde)">↓ ${plata(entro)} entró</span><span class="suave">↑ ${plata(salio)} salió</span></div>
       ${grafica(acum, nDias, hoy.getDate(), mesPasado)}
       <div class="ejes"><span>1 ${MESES[m].slice(0,3)}</span><span>Hoy</span><span>${nDias} ${MESES[m].slice(0,3)}</span></div>
@@ -404,6 +448,7 @@ function pintarInicio({ movimientos = [], tarjetas = [], recordatorios = [] }) {
       <div class="vidrio panel">${lista || '<div class="suave" style="padding:14px 0">Aún no hay movimientos.</div>'}</div>
     </section>
     <div class="suave" style="text-align:center;font-size:11px;margin-top:22px;opacity:.6">Motor: ${esc(DATOS.version || 'versión vieja')}${DATOS.traidoEl ? ' · actualizado ' + new Date(DATOS.traidoEl).toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit' }) : ''}</div>`;
+  contar(document.getElementById('total'), salio); ANIMAR_GRAF = false;
 }
 
 // ---------- 3b. Tarjetas ----------
@@ -457,6 +502,7 @@ function pintarTarjetas({ movimientos = [], tarjetas = [], beneficios = [] }) {
       ${t.Notas ? `<div class="suave" style="font-size:12px;margin-top:12px">${esc(t.Notas)}</div>` : ''}
       </div></details>`;
   }).join('');
+  app.querySelectorAll('details').forEach(d => d.addEventListener('toggle', () => SONIDO.tic()));
 }
 
 // ---------- 3c. Pregúntame (llega en la próxima lección) ----------
@@ -486,7 +532,7 @@ function pintarPreguntame() {
     texto = (texto || entrada.value).trim(); if (!texto) return;
     if (ESPERANDO) return; ESPERANDO = true; boton.disabled = true;
     entrada.value = ''; entrada.blur(); const historial = CHAT.slice(-6);
-    CHAT.push({ rol: 'yo', texto }); pintar(true);
+    CHAT.push({ rol: 'yo', texto }); SONIDO.envio(); pintar(true);
     const t0 = Date.now(), reloj = setInterval(() => { const el = document.getElementById('seg'); if (el) el.textContent = Math.round((Date.now() - t0) / 1000) + ' s'; }, 1000);
     const corte = new AbortController(), limite = setTimeout(() => corte.abort(), 70000);
     try {
@@ -499,7 +545,7 @@ function pintarPreguntame() {
       CHAT.push({ rol: 'ia', texto: d.ok ? d.respuesta : 'Uy, no pude responder: ' + (d.error || 'error') });
     } catch (e) { if (e.name === 'AbortError') CHAT.push({ rol: 'ia', texto: 'Se demoró más de un minuto y lo corté. Intenta otra vez; si sigue pasando, el motor necesita publicarse con New version.' }); else CHAT.push({ rol: 'ia', texto: 'No hay conexión con el motor (' + e.message + '). ' + (DATOS && DATOS.version ? 'El motor nuevo sí está publicado; revisa Executions en Apps Script.' : 'Parece que el motor publicado es el viejo: falta Deploy → New version.') }); }
     clearInterval(reloj); clearTimeout(limite); ESPERANDO = false; boton.disabled = false;
-    pintar(false);
+    SONIDO.pop(); pintar(false);
   }
   const boton = document.getElementById('enviar'), barra = document.getElementById('barra');
   boton.onclick = () => enviar();
@@ -523,7 +569,7 @@ function elegirCategoria(id) {
     <div id="estadoCat" class="suave" style="font-size:12px;margin-top:10px;min-height:16px"></div></div>`;
   fondo.onclick = () => fondo.remove();
   document.body.appendChild(fondo);
-  fondo.querySelectorAll('.chips span').forEach(el => el.onclick = async () => {
+  fondo.querySelectorAll('.chips span').forEach(el => el.onclick = async () => { SONIDO.tic();
     const cat = el.textContent, recordar = document.getElementById('recordar').checked, antes = m['Categoría'];
     m['Categoría'] = cat; fondo.remove(); mostrar(VISTA);          // se ve el cambio de una vez
     try {
